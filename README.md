@@ -230,15 +230,20 @@ helm repo update
 
 ```
 
-With azure aks managed cluster an azure load balancer is created with a public ip address you may want to use it if you don't want to waste the ip public 
-and that can be done with this : 
-
 
 ```bash
-helm install ingress-nginx ingress-nginx/ingress-nginx \
-  --namespace app \
-  --set controller.service.annotations."service\.beta\.kubernetes\.io/azure-load-balancer-health-probe-request-path"="/healthz" \
-  --set controller.service.externalTrafficPolicy=Local
+helm install ingress-nginx ingress-nginx/ingress-nginx --namespace app
+
+
+# if the app is not accessible through browser 
+kubectl patch service ingress-nginx-controller -n app -p '{
+   "metadata": {
+     "annotations": {
+       "service.beta.kubernetes.io/azure-load-balancer-health-probe": "{\"protocol\":\"Http\",\"port\":80,\"path\":\"/healthz\",\"intervalInSeconds\":5,\"numberOfProbes\":2}",
+       "service.beta.kubernetes.io/azure-load-balancer-health-probe-request-path": "/healthz"
+      }
+    }
+}'
 
 # Wait for ingress controller
 kubectl get pods -n app -l app.kubernetes.io/name=ingress-nginx --watch
@@ -247,18 +252,6 @@ kubectl get pods -n app -l app.kubernetes.io/name=ingress-nginx --watch
 # Verify ingress controller service
 kubectl get svc ingress-nginx-controller -n app
 
-#Verify the annotation was applied
-kubectl get svc ingress-nginx-controller -n app -o jsonpath='{.metadata.annotations}'
-```
-If not using a managed cluster (the load balancer was not created) or even if it was managaged and you wanted to use the ip public that's going to be created by kubernetes ingress-nginx-controller
-do this : 
-
-```bash
-helm install ingress-nginx ingress-nginx/ingress-nginx \
-    --namespace app \
-    --set controller.replicaCount=2
-
-```
 
 
 
@@ -273,9 +266,7 @@ helm repo add jetstack https://charts.jetstack.io
 helm repo update
 
 # Install cert-manager
-helm install cert-manager jetstack/cert-manager \
-  --namespace app \
-  --version v1.19.1
+helm install cert-manager jetstack/cert-manager   --namespace app   --version v1.19.1
 
 # Verify cert-manager pods
 kubectl get pods -n app -l app.kubernetes.io/instance=cert-manager
@@ -285,11 +276,24 @@ kubectl get pods -n app -l app.kubernetes.io/instance=cert-manager
 All cert-manager pods should be `Running`.
 
 ### Configure DNS
+ to now the ip to put here ? 
+ do this :
+
+```bash
+$INGRESS_IP = kubectl get svc ingress-nginx-controller -n app -o jsonpath='{.status.loadBalancer.ingress[0].ip}'
+echo $INGRESS_IP
+
+#or 
+
+kubectl get svc ingress-nginx-controller -n app -o jsonpath='{.status.loadBalancer.ingress[0].ip}'
+```
+
+![alt text](Images/image3.png)
 
 **CRITICAL STEP:** Before proceeding, configure your domain DNS , Create an A record ( in azure DNS Hosted Zone or Public domaine provider):
 
 - Verify DNS propagation:
-**Wait 1-3 minutes for DNS to propagate before continuing.**
+**Wait 1 minutes for DNS to propagate before continuing.**
 ```bash
 nslookup aymanekenbouch.online
 #it should show the ip it's mapped to then you can continue
@@ -318,15 +322,7 @@ kubectl apply -f ingress.yaml -n app
 # Verify ingress was created
 kubectl get ingress -n app
 
-# if the app is not accessible through browser ( only if using managed cluster which creates an alb)
-kubectl patch service ingress-nginx-controller -n ingress-basic -p '{
-   "metadata": {
-     "annotations": {
-       "service.beta.kubernetes.io/azure-load-balancer-health-probe": "{\"protocol\":\"Http\",\"port\":80,\"path\":\"/healthz\",\"intervalInSeconds\":5,\"numberOfProbes\":2}",
-       "service.beta.kubernetes.io/azure-load-balancer-health-probe-request-path": "/healthz"
-      }
-    }
-}'
+
 
 ```
 
@@ -524,7 +520,7 @@ NGINX Ingress Controller
 ---
 
 ## ✅ Success Checklist
-
+![alt text](Images/image2.png)
 - ✅ Terraform infrastructure deployed
 - ✅ AKS cluster accessible
 - ✅ Docker images built and pushed
