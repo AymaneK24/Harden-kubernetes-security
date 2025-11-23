@@ -644,4 +644,6 @@ kubectl get certificate  -n app
 kubectl get httproutes -n app
 ```
 
+![alt text](Images/Screenshot%202025-11-23%20202113.png)
+Here it is 
 
