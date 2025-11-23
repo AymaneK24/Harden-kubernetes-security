@@ -585,12 +585,14 @@ Why !
 cause NGINX Ingress Controller Is gonna be deprecated and won't be maintained as before by actif contributors 
 
 ## 1. INFRASTRUCTURE
+```bash
 cd Infrastructure
 terraform apply -auto-approve
 az aks get-credentials --resource-group integrated-project-rg --name integrated-project-aks --overwrite-existing
 cd ..
-
+```
 ## 2. DEPLOY APPLICATION
+```bash
 kubectl create namespace app
 kubectl apply -f mongo/manifests/pvc.yaml -n app
 kubectl apply -f mongo/manifests/secret.yaml -n app
@@ -603,37 +605,43 @@ kubectl apply -f backend/manifests/service.yaml -n app
 kubectl apply -f frontend/manifests/deployment.yaml -n app
 kubectl apply -f frontend/manifests/service.yaml -n app
 kubectl get pods -n app
-
+```
 ## 3. SETUP GATEWAY API & CONTOUR
+```bash
 kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.4.0/standard-install.yaml
 kubectl create namespace projectcontour
 kubectl apply -f https://projectcontour.io/quickstart/contour-gateway-provisioner.yaml
 kubectl wait --for=condition=ready pod -l control-plane=contour-gateway-provisioner -n projectcontour --timeout=300s
-
+```
 ## 4. INSTALL CERT-MANAGER
+```bash
 kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.19.1/cert-manager.crds.yaml
 helm install cert-manager jetstack/cert-manager --namespace cert-manager --create-namespace --version v1.19.1
 kubectl wait --for=condition=ready pod -l app.kubernetes.io/instance=cert-manager -n cert-manager --timeout=300s
-
+```
 ## 5. CONFIGURE GATEWAY
+```bash
 kubectl apply -f GatewayAPI/gatewayclass.yaml
 kubectl apply -f GatewayAPI/gatewayresource.yaml -n app
 GATEWAY_IP=$(kubectl get gateway -n app -o jsonpath='{.items[0].status.addresses[0].value}')
 echo "Update DNS A record to: $GATEWAY_IP"
-
+```
 ## 6. SETUP SSL
+```bash
 kubectl apply -f GatewayAPI/clusterissuer.yaml
 kubectl apply -f GatewayAPI/certificate.yaml -n app
 kubectl wait --for=condition=ready certificate tls-secret -n app --timeout=300s
-
+```
 ## 7. CONFIGURE ROUTES
+```bash
 kubectl apply -f GatewayAPI/httproute.yaml -n app
-
+```
 ## 8. VERIFY
+```bash
 curl -I https://aymanekenbouch.online
 kubectl get gateway -n app
 kubectl get certificate  -n app
 kubectl get httproutes -n app
-
+```
 
 
