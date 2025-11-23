@@ -1,0 +1,7 @@
+apiVersion: projectcontour.io/v1alpha1
+kind: ContourConfiguration
+metadata:
+  name: contour-config
+  namespace: projectcontour
+spec:
+  envoy: {}
