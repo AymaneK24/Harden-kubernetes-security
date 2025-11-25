@@ -1,1 +1,12 @@
-echo hello
+name: Deployment Build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  say-hello:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test Print
+        run: echo "Hello World!"
