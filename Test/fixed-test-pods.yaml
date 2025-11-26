@@ -1,0 +1,50 @@
+# Test/fixed-test-pods.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: test-policy-violation
+  labels:
+    app: test  # Missing 'version' and 'team' labels
+spec:
+  containers:
+  - name: test
+    image: nginx
+    # Missing securityContext
+    # Missing resources
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: test-compliant-pod
+  labels:
+    app: myapp
+    version: "1.0"
+    team: platform
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+  - name: nginx
+    image: nginx:1.25
+    securityContext:
+      allowPrivilegeEscalation: false
+      # readOnlyRootFilesystem: true  # Remove this for nginx to work
+      capabilities:
+        drop:
+        - ALL
+        add:
+        - CHOWN
+        - NET_BIND_SERVICE
+        - SETGID
+        - SETUID
+        - DAC_OVERRIDE
+    resources:
+      requests:
+        memory: "64Mi"
+        cpu: "50m"
+      limits:
+        memory: "128Mi"
+        cpu: "100m"

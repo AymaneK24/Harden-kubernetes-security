@@ -1,0 +1,25 @@
+# policies/kyverno-image-registry.yaml
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: allowed-image-registries
+  annotations:
+    policies.kyverno.io/title: Allowed Image Registries
+    policies.kyverno.io/category: Security
+    policies.kyverno.io/severity: high
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+  - name: validate-registry-sources
+    match:
+      any:
+      - resources:
+          kinds:
+          - Pod
+    validate:
+      message: "Only images from allowed registries are permitted"
+      pattern:
+        spec:
+          containers:
+          - image: "ghcr.io/* | docker.io/aymanek24/* | k8s.gcr.io/* | registry.k8s.io/*"

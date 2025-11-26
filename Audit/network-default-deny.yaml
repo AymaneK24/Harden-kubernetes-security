@@ -1,0 +1,36 @@
+# policies/network-default-deny.yaml
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-network-policy
+  annotations:
+    policies.kyverno.io/title: Require Network Policy
+    policies.kyverno.io/category: Network Security
+    policies.kyverno.io/severity: high
+spec:
+  validationFailureAction: Audit  # Start with audit, then enforce
+  background: true
+  rules:
+  - name: check-network-policy-exists
+    match:
+      any:
+      - resources:
+          kinds:
+          - Pod
+    context:
+    - name: namespace
+      variable:
+        value: "{{request.namespace}}"
+    preconditions:
+      all:
+      - key: "{{request.operation}}"
+        operator: Equals
+        value: "CREATE"
+    validate:
+      message: "All namespaces must have a NetworkPolicy. Namespace '{{request.namespace}}' is missing NetworkPolicy."
+      deny:
+        conditions:
+          all:
+          - key: "{{networkpolicies[{{request.namespace}}]}}"
+            operator: LessThan
+            value: 1
