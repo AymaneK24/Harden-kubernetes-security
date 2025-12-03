@@ -1,9 +1,12 @@
-# Docker
-# Build a Docker image
-# https://docs.microsoft.com/azure/devops/pipelines/languages/docker
-
 trigger:
-- main
+  branches:
+    include:
+    - main
+    - develop
+  paths:
+    include:
+    - frontend/**
+    - backend/**
 
 resources:
 - repo: self
@@ -12,18 +15,73 @@ variables:
   tag: '$(Build.BuildId)'
 
 stages:
-- stage: Build
-  displayName: Build image
+- stage: DetectChanges
+  displayName: Detect Changes
   jobs:
-  - job: Build
-    displayName: Build
+  - job: Detect
+    displayName: Detect Changed Components
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+    - task: PowerShell@2
+      displayName: Detect folder changes
+      inputs:
+        targetType: 'inline'
+        script: |
+          $changedFiles = git diff --name-only HEAD HEAD~1
+          Write-Host "Changed files:"
+          $changedFiles | ForEach-Object { Write-Host $_ }
+          
+          $buildFrontend = $false
+          $buildBackend = $false
+          
+          foreach ($file in $changedFiles) {
+            if ($file -like "frontend/*") {
+              $buildFrontend = $true
+            }
+            if ($file -like "backend/*") {
+              $buildBackend = $true
+            }
+          }
+          
+          Write-Host "##vso[task.setvariable variable=buildFrontend;isOutput=true]$buildFrontend"
+          Write-Host "##vso[task.setvariable variable=buildBackend;isOutput=true]$buildBackend"
+          
+          Write-Host "Build frontend: $buildFrontend"
+          Write-Host "Build backend: $buildBackend"
+      name: detectChanges
+
+- stage: BuildComponents
+  displayName: Build Components
+  dependsOn: DetectChanges
+  condition: succeeded()
+  jobs:
+  - job: BuildBackend
+    displayName: Build Backend
+    condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildBackend'], 'true')
     pool:
       vmImage: ubuntu-latest
     steps:
     - task: Docker@2
-      displayName: Build an image
+      displayName: Build Backend Docker Image
       inputs:
         command: build
         dockerfile: '$(Build.SourcesDirectory)/backend/Dockerfile'
         tags: |
-          $(tag)
+          $(tag)-backend
+        buildContext: '$(Build.SourcesDirectory)/backend'
+    
+  - job: BuildFrontend
+    displayName: Build Frontend
+    condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildFrontend'], 'true')
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+    - task: Docker@2
+      displayName: Build Frontend Docker Image
+      inputs:
+        command: build
+        dockerfile: '$(Build.SourcesDirectory)/frontend/Dockerfile'
+        tags: |
+          $(tag)-frontend
+        buildContext: '$(Build.SourcesDirectory)/frontend'
