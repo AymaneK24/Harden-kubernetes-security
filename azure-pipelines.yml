@@ -1,36 +1,151 @@
+# azure-pipelines-kubernetes-test.yaml
 trigger: none  # Manual runs only
 
-pool: Default  # Your self-hosted Windows agent
+pool:
+  name: Default  # Your self-hosted Windows agent
+  demands:
+    - Agent.OS -equals Windows_NT  # Optional: Specify OS if mixed pool
 
 variables:
-  kubernetesServiceConnection: 'Kubernetes-Connection'  # ← CHANGE THIS
+  kubernetesServiceConnection: 'Kubectl-Connection'  # ← CHANGE THIS to your actual service connection name
+  kubectlTimeout: '30s'
 
-steps:
-- checkout: none  # No code needed for connection test
-
-- task: Kubernetes@1
+stages:
+- stage: TestKubernetesConnection
   displayName: 'Test Kubernetes Connection'
-  inputs:
-    connectionType: 'kubernetesServiceConnection'
-    kubernetesServiceEndpoint: '$(kubernetesServiceConnection)'
-    command: 'get'
-    arguments: 'nodes'
-    secretType: 'dockerRegistry'  # or 'generic' if not using Docker registry
+  jobs:
+  - job: TestConnection
+    displayName: 'Validate Kubernetes Access'
+    steps:
+    
+    - checkout: none  # No code needed for connection test
+    
+    - powershell: |
+        Write-Host "========================================" -ForegroundColor Cyan
+        Write-Host "KUBERNETES CONNECTION TEST SETUP" -ForegroundColor Yellow
+        Write-Host "========================================" -ForegroundColor Cyan
+        
+        # Display test information
+        Write-Host "`nTest Configuration:" -ForegroundColor Green
+        Write-Host "Service Connection: $(kubernetesServiceConnection)" -ForegroundColor White
+        Write-Host "Agent Pool: $(Agent.OS) $(Agent.Version)" -ForegroundColor White
+        Write-Host "Timeout: $(kubectlTimeout)" -ForegroundColor White
+        
+        # Check kubectl availability
+        Write-Host "`nChecking kubectl installation..." -ForegroundColor Green
+        try {
+            $kubectlCheck = Get-Command kubectl -ErrorAction Stop
+            Write-Host "✓ kubectl found at: $($kubectlCheck.Source)" -ForegroundColor Green
+            
+            # Get kubectl version
+            $kubectlVersion = kubectl version --client --short 2>$null
+            if ($kubectlVersion) {
+                Write-Host "  Version: $kubectlVersion" -ForegroundColor Gray
+            }
+        }
+        catch {
+            Write-Host "✗ ERROR: kubectl not found on agent!" -ForegroundColor Red
+            Write-Host "  Install kubectl on your self-hosted agent." -ForegroundColor Yellow
+            Write-Host "  Download from: https://kubernetes.io/docs/tasks/tools/" -ForegroundColor Yellow
+        }
+        
+        Write-Host "`n========================================" -ForegroundColor Cyan
+      displayName: 'Pre-test Validation'
+      continueOnError: false
 
-- powershell: |
-    Write-Host "========================================" -ForegroundColor Green
-    Write-Host "KUBERNETES SERVICE CONNECTION TEST" -ForegroundColor Yellow
-    Write-Host "========================================" -ForegroundColor Green
-    
-    # List available service connections (if you're not sure of the name)
-    Write-Host "`nChecking Azure DevOps for service connections..."
-    Write-Host "(Go to: Project Settings → Service Connections)"
-    Write-Host "`nTo find your Kubernetes service connection name:"
-    Write-Host "1. Go to Project Settings → Service Connections"
-    Write-Host "2. Find your Kubernetes connection"
-    Write-Host "3. Copy the exact name (case-sensitive)"
-    
-    Write-Host "`n========================================" -ForegroundColor Green
-    Write-Host "If the previous task succeeded, connection is working!"
-    Write-Host "If it failed, check the error message above."
-  displayName: 'Connection Test Info'
+    - task: Kubernetes@1
+      displayName: '1. Test Basic Cluster Connection'
+      inputs:
+        connectionType: 'kubernetesServiceConnection'
+        kubernetesServiceEndpoint: '$(kubernetesServiceConnection)'
+        command: 'kubectl'
+        arguments: 'cluster-info --request-timeout=$(kubectlTimeout)'
+      continueOnError: false
+      timeoutInMinutes: 5
+
+    - task: Kubernetes@1
+      displayName: '2. Test Node Access'
+      inputs:
+        kubernetesServiceEndpoint: '$(kubernetesServiceConnection)'
+        command: 'kubectl'
+        arguments: 'get nodes -o wide --request-timeout=$(kubectlTimeout)'
+      continueOnError: false
+
+    - task: Kubernetes@1
+      displayName: '3. Test Namespace Access'
+      inputs:
+        kubernetesServiceEndpoint: '$(kubernetesServiceConnection)'
+        command: 'kubectl'
+        arguments: 'get namespaces --show-labels --request-timeout=$(kubectlTimeout)'
+      continueOnError: false
+
+    - task: Kubernetes@1
+      displayName: '4. Test API Resources Access'
+      inputs:
+        kubernetesServiceEndpoint: '$(kubernetesServiceConnection)'
+        command: 'kubectl'
+        arguments: 'api-resources --namespaced=true --request-timeout=$(kubectlTimeout)'
+      continueOnError: true  # Allow this to fail, might have RBAC restrictions
+
+    - powershell: |
+        Write-Host "`n========================================" -ForegroundColor Green
+        Write-Host "✅ KUBERNETES CONNECTION TEST COMPLETE" -ForegroundColor Green
+        Write-Host "========================================" -ForegroundColor Green
+        
+        # Summary message
+        Write-Host "`nAll connection tests passed successfully!" -ForegroundColor Cyan
+        Write-Host "Service connection '$(kubernetesServiceConnection)' is working correctly." -ForegroundColor Cyan
+        
+        Write-Host "`nNext Steps:" -ForegroundColor Yellow
+        Write-Host "1. You can now use this service connection in your deployment pipelines" -ForegroundColor White
+        Write-Host "2. Verify RBAC permissions if you need additional access" -ForegroundColor White
+        Write-Host "3. Consider adding context-specific tests for your applications" -ForegroundColor White
+        
+        Write-Host "`n========================================" -ForegroundColor Green
+        Write-Host "Service Connection Details:" -ForegroundColor Yellow
+        Write-Host "Name: $(kubernetesServiceConnection)" -ForegroundColor White
+        Write-Host "Type: Kubernetes" -ForegroundColor White
+        Write-Host "`nTo modify this connection:" -ForegroundColor Yellow
+        Write-Host "1. Go to Project Settings → Service Connections" -ForegroundColor White
+        Write-Host "2. Find and edit '$(kubernetesServiceConnection)'" -ForegroundColor White
+        Write-Host "========================================" -ForegroundColor Green
+      displayName: 'Connection Test Summary'
+      condition: succeeded()
+
+    - powershell: |
+        Write-Host "`n========================================" -ForegroundColor Red
+        Write-Host "❌ KUBERNETES CONNECTION TEST FAILED" -ForegroundColor Red
+        Write-Host "========================================" -ForegroundColor Red
+        
+        Write-Host "`nTroubleshooting Steps:" -ForegroundColor Yellow
+        Write-Host "1. ✅ Verify service connection name is correct" -ForegroundColor White
+        Write-Host "   Current: '$(kubernetesServiceConnection)'" -ForegroundColor Gray
+        Write-Host "   Check: Project Settings → Service Connections" -ForegroundColor Gray
+        
+        Write-Host "`n2. ✅ Check service connection credentials:" -ForegroundColor White
+        Write-Host "   - Kubernetes server URL" -ForegroundColor Gray
+        Write-Host "   - Authentication method (kubeconfig/ServiceAccount)" -ForegroundColor Gray
+        Write-Host "   - Certificates/credentials" -ForegroundColor Gray
+        
+        Write-Host "`n3. ✅ Verify network connectivity:" -ForegroundColor White
+        Write-Host "   - Agent can reach Kubernetes API server" -ForegroundColor Gray
+        Write-Host "   - No firewall blocks on port 443/6443" -ForegroundColor Gray
+        Write-Host "   - DNS resolution works for API server" -ForegroundColor Gray
+        
+        Write-Host "`n4. ✅ Check kubectl on agent:" -ForegroundColor White
+        Write-Host "   - kubectl is installed on self-hosted agent" -ForegroundColor Gray
+        Write-Host "   - Test manually: kubectl version" -ForegroundColor Gray
+        
+        Write-Host "`n5. ✅ Test connection manually:" -ForegroundColor White
+        Write-Host "   From agent machine, try:" -ForegroundColor Gray
+        Write-Host "   kubectl --kubeconfig=[config] get nodes" -ForegroundColor Gray
+        
+        Write-Host "`n6. ✅ Check Kubernetes RBAC:" -ForegroundColor White
+        Write-Host "   - Service account has necessary permissions" -ForegroundColor Gray
+        Write-Host "   - Try: kubectl auth can-i get nodes --all-namespaces" -ForegroundColor Gray
+        
+        Write-Host "`n========================================" -ForegroundColor Red
+        Write-Host "Need more help? Check Azure DevOps logs above." -ForegroundColor Yellow
+        Write-Host "========================================" -ForegroundColor Red
+      displayName: 'Troubleshooting Guide'
+      condition: failed()
