@@ -1,0 +1,16 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Code Source') {
+            steps {
+                echo '=============== Cloning the repository ==============='
+                git(
+                    url: 'https://github.com/AymaneK24/Harden-kubernetes-security.git',
+                    credentialsId: 'github-credentials',
+                    branch: 'main'
+                )
+            }
+        }
+    }
+}

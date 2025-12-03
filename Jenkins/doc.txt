@@ -1,0 +1,34 @@
+The problemes of permessions of jenkins with docker 
+
+How to solve ?
+
+SSH To the server where jenkins runs then, 
+
+id jenkins
+uid=129(jenkins) gid=135(jenkins) groups=135(jenkins),27(sudo)
+
+sudo usermod -a -G docker jenkins
+
+groups jenkins
+jenkins : jenkins sudo docker
+
+sudo systemctl restart jenkins
+
+Switch to jenkins user and test docker
+
+sudo -u jenkins docker version
+
+Client:
+ Version:           26.1.5+dfsg1
+ API version:       1.45
+ Go version:        go1.23.6
+ Git commit:        a72d7cd
+ Built:             Tue Feb 11 10:35:51 2025
+ OS/Arch:           linux/amd64
+ Context:           defaulf 
+
+===> it's working fine 
+-----------
+Username/password = AymaneK24/tokenofgithub in secret manager of jenkins 
+------------
+

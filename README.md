@@ -1,12 +1,12 @@
-# Harden-Kubernetes-security 
+# Harden-Kubernetes-security
 
 ![alt text](Images/image.png)
 
-in local how by this : older version of the commit that uses NodePort insetad of ClusterIP in manifests services backend and frontend 
+in local how by this : older version of the commit that uses NodePort insetad of ClusterIP in manifests services backend and frontend
 
-## Deploy MongoDB Database 
+## Deploy MongoDB Database
 
-``` bash
+```bash
 kubectl apply -f mongo/manifests/pvc.yaml 
 
 kubectl apply -f mongo/manifests/secret.yaml 
@@ -20,7 +20,8 @@ kubectl apply -f mongo/manifests/service.yaml
 ```
 
 ## Deploy Backend
-``` bash
+
+```bash
 kubectl apply -f backend/manifests/deployment.yaml 
 
 kubectl apply -f backend/manifests/service.yaml 
@@ -33,25 +34,23 @@ kubectl apply -f frontend/manifests/service.yaml
 ```
 
 #### Notes:
+
 .env vars for frontend are injected in the build time :
- -> npm start is a bad practice in dockerfile and means we can inject env vars in runtime which is baad!  
+ -> npm start is a bad practice in dockerfile and means we can inject env vars in runtime which is baad!
 
 .env vars for backend are injected in runtime
 
 browser communicates with both backend and frontend, it's not frontend that communicates with backend
-
-
-
-
 
 # Complete AKS Deployment Guide - Secure HTTPS Todo Application
 
 This guide documents the complete deployment process for deploying a three-tier application (MongoDB, Backend, Frontend) on Azure Kubernetes Service (AKS) with secure HTTPS using Let's Encrypt.
 
 ---
+
 ![alt text](Images/WhatsApp%20Image%202025-11-15%20at%2017.50.47_460a3c40.jpg)
 
-##  Table of Contents
+## Table of Contents
 
 1. [Prerequisites](#prerequisites)
 2. [Infrastructure Setup](#infrastructure-setup)
@@ -66,6 +65,7 @@ This guide documents the complete deployment process for deploying a three-tier 
 ## Prerequisites
 
 ### Required Tools
+
 - Azure CLI (`az`)
 - Terraform
 - kubectl
@@ -74,6 +74,7 @@ This guide documents the complete deployment process for deploying a three-tier 
 - A registered domain name (e.g., aymanekenbouch.online)
 
 ### Azure Setup
+
 ```bash
 # Login to Azure
 az login
@@ -103,6 +104,7 @@ terraform apply -auto-approve
 ```
 
 **What this creates:**
+
 - Resource Group: `integrated-project-rg`
 - AKS Cluster: `integrated-project-aks`
 - 1 node with VM size: Standard_B2s
@@ -121,7 +123,7 @@ kubectl get nodes
 
 ### Frontend Image
 
-to use the new domaine name in the .env variable 
+to use the new domaine name in the .env variable
 
 REACT_APP_BACKEND_URL="https://aymanekenbouch.online/api/tasks"
 
@@ -141,7 +143,6 @@ docker push aymanekh24/todo-frontend:v3
 # Return to root
 cd ..
 ```
-
 
 ## 3. Deploy to Kubernetes
 
@@ -230,7 +231,6 @@ helm repo update
 
 ```
 
-
 ```bash
 helm install ingress-nginx ingress-nginx/ingress-nginx --namespace app
 
@@ -272,11 +272,11 @@ helm install cert-manager jetstack/cert-manager   --namespace app   --version v1
 kubectl get pods -n app -l app.kubernetes.io/instance=cert-manager
 ```
 
-
 All cert-manager pods should be `Running`.
 
 ### Configure DNS
- to now the ip to put here ? 
+
+ to now the ip to put here ?
  do this :
 
 ```bash
@@ -293,7 +293,8 @@ kubectl get svc ingress-nginx-controller -n app -o jsonpath='{.status.loadBalanc
 **CRITICAL STEP:** Before proceeding, configure your domain DNS , Create an A record ( in azure DNS Hosted Zone or Public domaine provider):
 
 - Verify DNS propagation:
-**Wait 1 minutes for DNS to propagate before continuing.**
+  **Wait 1 minutes for DNS to propagate before continuing.**
+
 ```bash
 nslookup aymanekenbouch.online
 #it should show the ip it's mapped to then you can continue
@@ -303,7 +304,7 @@ nslookup aymanekenbouch.online
 
 ```bash
 # Navigate to Expose directory
-cd Expose
+cd Nginx-Ingress
 
 # Apply ClusterIssuer (uses Let's Encrypt Production)
 kubectl apply -f cluster-issuer.yaml -n app
@@ -327,7 +328,8 @@ kubectl get ingress -n app
 ```
 
 ### Monitor Certificate Issuance
-#### You should wait and wait 
+
+#### You should wait and wait
 
 ```bash
 # Watch certificate status (this takes 2-5 minutes) 
@@ -348,6 +350,7 @@ kubectl describe challenges -n app
 ```
 
 **Expected flow:**
+
 1. Certificate status: `READY = False` (initially)
 2. Challenge created and validated
 3. Certificate status: `READY = True` (after 2-5 minutes)
@@ -384,21 +387,19 @@ curl -I https://aymanekenbouch.online
 # also verify the NSG in AZURE it should allow inbound and outbound from the internet through http port 80 and https port 443
 ```
 
-
-
 ### Access Application in Browser
 
-1. Open browser 
+1. Open browser
 2. Navigate to: `https://aymanekenbouch.online`
 3. Verify:
-   -  Green padlock/secure indicator
-   -  No warnings
-   -  Certificate issued by "Let's Encrypt"
-   -  Application loads successfully
+   - Green padlock/secure indicator
+   - No warnings
+   - Certificate issued by "Let's Encrypt"
+   - Application loads successfully
 
-If there was a warning check certificate ```READY``` and certificateRequest ```READY```, IF IT IS , go to another browser cause it's probably a cache issue beacuse you did'nt wait till the certificateRequest is ```READY```.
+If there was a warning check certificate ``READY`` and certificateRequest ``READY``, IF IT IS , go to another browser cause it's probably a cache issue beacuse you did'nt wait till the certificateRequest is ``READY``.
+
 - at this point, just go and clear the cache of the browser look how to it .
-
 
 ## 6. Troubleshooting
 
@@ -434,6 +435,7 @@ az network nsg list \
 ```
 
 ### Certificate Failed - Retry
+
 - and wait plase! (go scroll after below and try in new browser (i recommend it))
 
 ```bash
@@ -452,7 +454,9 @@ kubectl get certificate -n app --watch
 ```
 
 ### Port Forward for Local Testing
+
 - to confirm that the app logic metier is good
+
 ```bash
 # Test backend directly
 kubectl port-forward -n app svc/backend-service 3500:3500
@@ -477,9 +481,9 @@ kubectl describe svc frontend-service -n app
 
 ---
 
-## 7. Clean Up (Optional) 
+## 7. Clean Up (Optional)
 
-### Delete Kubernetes Resources and retry again 
+### Delete Kubernetes Resources and retry again
 
 ```bash
 # Delete all resources in namespace
@@ -494,7 +498,7 @@ kubectl delete namespace app
 # - Cert-manager
 ```
 
-## 8. Delete Infra for cost saving 
+## 8. Delete Infra for cost saving
 
 ```bash
 # Navigate to Infrastructure directory
@@ -520,7 +524,9 @@ NGINX Ingress Controller
 ---
 
 ## ✅ Success Checklist
+
 ![alt text](Images/image2.png)
+
 - ✅ Terraform infrastructure deployed
 - ✅ AKS cluster accessible
 - ✅ Docker images built and pushed
@@ -538,7 +544,7 @@ NGINX Ingress Controller
 
 ---
 
-##  Security Notes
+## Security Notes
 
 1. **SSL Certificate:** Using Let's Encrypt Production (trusted by all browsers)
 2. **Certificate Renewal:** Automatic renewal by cert-manager (90 days validity)
@@ -548,7 +554,7 @@ NGINX Ingress Controller
 
 ---
 
-##  Useful Commands Reference
+## Useful Commands Reference
 
 ```bash
 # View all resources
@@ -581,17 +587,21 @@ kubectl describe ingress app-ingress -n app
 ---
 
 # Migration to an other ingress controller which is  Gateway API the most recomended one ny k8s (Contour Implementation most recomended for aks)
+
 Why !
-cause NGINX Ingress Controller Is gonna be deprecated and won't be maintained as before by actif contributors 
+cause NGINX Ingress Controller Is gonna be deprecated and won't be maintained as before by actif contributors
 
 ## 1. INFRASTRUCTURE
+
 ```bash
 cd Infrastructure
 terraform apply -auto-approve
 az aks get-credentials --resource-group integrated-project-rg --name integrated-project-aks --overwrite-existing
 cd ..
 ```
+
 ## 2. DEPLOY APPLICATION
+
 ```bash
 kubectl create namespace app
 kubectl apply -f mongo/manifests/pvc.yaml -n app
@@ -606,37 +616,49 @@ kubectl apply -f frontend/manifests/deployment.yaml -n app
 kubectl apply -f frontend/manifests/service.yaml -n app
 kubectl get pods -n app
 ```
+
 ## 3. SETUP GATEWAY API & CONTOUR
+
 ```bash
 kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.4.0/standard-install.yaml
 kubectl create namespace projectcontour
 kubectl apply -f https://projectcontour.io/quickstart/contour-gateway-provisioner.yaml
 kubectl wait --for=condition=ready pod -l control-plane=contour-gateway-provisioner -n projectcontour --timeout=300s
 ```
+
 ## 4. INSTALL CERT-MANAGER
+
 ```bash
 kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.19.1/cert-manager.crds.yaml
 helm install cert-manager jetstack/cert-manager --namespace cert-manager --create-namespace --version v1.19.1
 kubectl wait --for=condition=ready pod -l app.kubernetes.io/instance=cert-manager -n cert-manager --timeout=300s
 ```
+
 ## 5. CONFIGURE GATEWAY
+
 ```bash
 kubectl apply -f GatewayAPI/gatewayclass.yaml
 kubectl apply -f GatewayAPI/gatewayresource.yaml -n app
 GATEWAY_IP=$(kubectl get gateway -n app -o jsonpath='{.items[0].status.addresses[0].value}')
 echo "Update DNS A record to: $GATEWAY_IP"
 ```
+
 ## 6. SETUP SSL
+
 ```bash
 kubectl apply -f GatewayAPI/clusterissuer.yaml
 kubectl apply -f GatewayAPI/certificate.yaml -n app
 kubectl wait --for=condition=ready certificate tls-secret -n app --timeout=300s
 ```
+
 ## 7. CONFIGURE ROUTES
+
 ```bash
 kubectl apply -f GatewayAPI/httproute.yaml -n app
 ```
+
 ## 8. VERIFY
+
 ```bash
 curl -I https://aymanekenbouch.online
 kubectl get gateway -n app
@@ -646,6 +668,4 @@ kubectl get httproutes -n app
 
 ![alt text](Images/Screenshot%202025-11-23%20202113.png)
 Here it is 
-
-that's just test
 

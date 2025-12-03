@@ -1,0 +1,22 @@
+# Test if a pod is accessible from another pod like this 
+
+kubectl get svc -n app
+
+kubectl run busybox --rm -ti --image=busybox -- /bin/sh
+
+wget --spider --timeout=1 IPofmongodb:27017
+wget --spider --timeout=1 IPOFBACKEND:3500/api/tasks
+wget --spider --timeout=1 IPOFFRONTEND:8080
+
+wget --spider --timeout=1 servicename
+
+# so if there is a connection unwanted the policies still doesn't work 
+
+# Calico of a Network Policy Controller should be there , if using minikube ?
+minikube stop
+minikube delete
+minikube start --network-plugin=cni --cni=calico
+or just debug your self why the policy isn't working if this test are not working properly 
+
+
+kubectl backend -ti  -- /bin/sh
