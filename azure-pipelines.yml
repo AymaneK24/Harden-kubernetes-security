@@ -75,15 +75,20 @@ stages:
         $backendPath = Join-Path $env:BUILD_SOURCESDIRECTORY "backend"
         if (Test-Path $backendPath) {
           Write-Host "Building from: $backendPath"
-          docker build -t "backend:$(tag)" -f "$backendPath\Dockerfile" "$backendPath"
-          
+          docker build -t "aymanekh24/todo-backend:version$(tag)" -f "$backendPath\Dockerfile" "$backendPath"
+          docker tag "aymanekh24/todo-backend:version$(tag)" "aymanekh24/todo-backend:version$(tag)"
           # List built images
           Write-Host "==============Built images:=============="
-          docker images
+          docker images 
         } else {
           Write-Error "Backend directory not found at: $backendPath"
         }
       displayName: 'Build Backend Docker Image'
+    
+
+
+
+
     
   - job: BuildFrontend
     displayName: Build Frontend
@@ -99,7 +104,7 @@ stages:
         $frontendPath = Join-Path $env:BUILD_SOURCESDIRECTORY "frontend"
         if (Test-Path $frontendPath) {
           Write-Host "Building from: $frontendPath"
-          docker build -t "frontend:$(tag)" -f "$frontendPath\Dockerfile" "$frontendPath"
+          docker build -t "aymanekh24/todo-frontend:$(tag)" -f "$frontendPath\Dockerfile" "$frontendPath"
           
           # List built images
           Write-Host "Built images:"
