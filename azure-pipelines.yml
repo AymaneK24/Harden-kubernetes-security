@@ -6,6 +6,7 @@ trigger:
 pool:
   name: Default
 
+
 steps:
 - checkout: self
 
