@@ -3,12 +3,11 @@ trigger: none  # Manual runs only
 
 pool:
   name: Default  # Your self-hosted Windows agent
-  demands:
-    - Agent.OS -equals Windows_NT
+
 
 variables:
-  kubernetesServiceConnection: 'Kubectl-Connection'  # ← CHANGE THIS
-  kubectlTimeout: '30s'
+  kubernetesServiceConnection: 'gg'  # ← CHANGE THIS
+
 
 stages:
 - stage: TestKubernetesConnection
@@ -19,135 +18,13 @@ stages:
     steps:
     
     - checkout: none
-    
-    - task: CmdLine@2
-      displayName: 'Pre-test: Check kubectl Installation'
-      inputs:
-        script: |
-          echo ========================================
-          echo KUBERNETES CONNECTION TEST SETUP
-          echo ========================================
-          echo.
-          echo Test Configuration:
-          echo Service Connection: %kubernetesServiceConnection%
-          echo Agent OS: %AGENT_OS%
-          echo Agent Version: %AGENT_VERSION%
-          echo Timeout: %kubectlTimeout%
-          echo.
-          echo Checking kubectl installation...
-          where kubectl > nul 2>&1
-          if %errorlevel% equ 0 (
-            echo [SUCCESS] kubectl is available on agent
-            kubectl version --client --short
-          ) else (
-            echo [ERROR] kubectl not found on agent!
-            echo Install kubectl on your self-hosted agent.
-            echo Download from: https://kubernetes.io/docs/tasks/tools/
-          )
-          echo.
-          echo ========================================
-
     - task: Kubernetes@1
-      displayName: '1. Test Basic Cluster Connection'
       inputs:
-        connectionType: 'kubernetesServiceConnection'
-        kubernetesServiceEndpoint: '$(kubernetesServiceConnection)'
-        command: 'kubectl'
-        arguments: 'cluster-info --request-timeout=$(kubectlTimeout)'
-      continueOnError: false
-      timeoutInMinutes: 5
-
-    - task: Kubernetes@1
-      displayName: '2. Test Node Access'
-      inputs:
-        kubernetesServiceEndpoint: '$(kubernetesServiceConnection)'
-        command: 'kubectl'
-        arguments: 'get nodes -o wide --request-timeout=$(kubectlTimeout)'
-      continueOnError: false
-
-    - task: Kubernetes@1
-      displayName: '3. Test Namespace Access'
-      inputs:
-        kubernetesServiceEndpoint: '$(kubernetesServiceConnection)'
-        command: 'kubectl'
-        arguments: 'get namespaces --show-labels --request-timeout=$(kubectlTimeout)'
-      continueOnError: false
-
-    - task: CmdLine@2
-      displayName: '4. Test Additional Access (Optional)'
-      inputs:
-        script: |
-          echo Testing additional permissions...
-          echo Note: This might fail due to RBAC restrictions
-          kubectl api-resources --namespaced=true --request-timeout=%kubectlTimeout% 2>nul || echo "api-resources check failed (likely RBAC restriction)"
-      enabled: false  # Set to true if you want this test
-
-    - task: CmdLine@2
-      displayName: 'Connection Test Summary'
-      condition: succeeded()
-      inputs:
-        script: |
-          echo.
-          echo ========================================
-          echo [SUCCESS] KUBERNETES CONNECTION TEST COMPLETE
-          echo ========================================
-          echo.
-          echo All connection tests passed successfully!
-          echo Service connection '%kubernetesServiceConnection%' is working correctly.
-          echo.
-          echo Next Steps:
-          echo 1. You can now use this service connection in your deployment pipelines
-          echo 2. Verify RBAC permissions if you need additional access
-          echo 3. Consider adding context-specific tests for your applications
-          echo.
-          echo ========================================
-          echo Service Connection Details:
-          echo Name: %kubernetesServiceConnection%
-          echo Type: Kubernetes
-          echo.
-          echo To modify this connection:
-          echo 1. Go to Project Settings -> Service Connections
-          echo 2. Find and edit '%kubernetesServiceConnection%'
-          echo ========================================
-
-    - task: CmdLine@2
-      displayName: 'Troubleshooting Guide'
-      condition: failed()
-      inputs:
-        script: |
-          echo.
-          echo ========================================
-          echo [FAILURE] KUBERNETES CONNECTION TEST FAILED
-          echo ========================================
-          echo.
-          echo Troubleshooting Steps:
-          echo.
-          echo 1. Verify service connection name is correct
-          echo    Current: '%kubernetesServiceConnection%'
-          echo    Check: Project Settings -> Service Connections
-          echo.
-          echo 2. Check service connection credentials:
-          echo    - Kubernetes server URL
-          echo    - Authentication method (kubeconfig/ServiceAccount)
-          echo    - Certificates/credentials
-          echo.
-          echo 3. Verify network connectivity:
-          echo    - Agent can reach Kubernetes API server
-          echo    - No firewall blocks on port 443/6443
-          echo    - DNS resolution works for API server
-          echo.
-          echo 4. Check kubectl on agent:
-          echo    - kubectl is installed on self-hosted agent
-          echo    - Test manually: kubectl version
-          echo.
-          echo 5. Test connection manually:
-          echo    From agent machine, try:
-          echo    kubectl --kubeconfig=[config] get nodes
-          echo.
-          echo 6. Check Kubernetes RBAC:
-          echo    - Service account has necessary permissions
-          echo    - Try: kubectl auth can-i get nodes --all-namespaces
-          echo.
-          echo ========================================
-          echo Need more help? Check Azure DevOps logs above.
-          echo ========================================
+        connectionType: 'Kubernetes Service Connection'
+        kubernetesServiceEndpoint: 'gg'
+        namespace: 'team10-deployment'
+        command: 'get'
+        arguments: 'nodes -n team10-deployment'
+        secretType: 'dockerRegistry'
+        containerRegistryType: 'Azure Container Registry'
+        
