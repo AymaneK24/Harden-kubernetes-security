@@ -6,35 +6,22 @@ trigger:
 pool:
   vmImage: 'ubuntu-latest'
 
-stages:
-- stage: Build
-  displayName: Build Stage
-  jobs:
-  - job: BuildBackend
-    displayName: Build Backend
-    steps:
-    - checkout: self
-    - script: |
-        echo "Building backend..."
-        # Your backend build commands
-      displayName: 'Build Backend'
+steps:
+- checkout: self
+
+- script: |
+    echo "Simple CI/CD Pipeline"
+    echo "====================="
     
-  - job: BuildFrontend
-    displayName: Build Frontend
-    dependsOn: BuildBackend  # Run sequentially after backend
-    steps:
-    - checkout: self
-    - script: |
-        echo "Building frontend..."
-        # Your frontend build commands
-      displayName: 'Build Frontend'
+    # List changes
+    echo "Changed files:"
+    git diff --name-only HEAD^ HEAD || git log -1 --name-only
     
-  - job: Deploy
-    displayName: Deploy
-    dependsOn: BuildFrontend  # Run sequentially after frontend
-    steps:
-    - checkout: self
-    - script: |
-        echo "Deploying application..."
-        # Your deployment commands
-      displayName: 'Deploy'
+    echo ""
+    echo "Backend structure:"
+    ls -la backend/ 2>/dev/null || echo "No backend directory"
+    
+    echo ""
+    echo "Frontend structure:"
+    ls -la frontend/ 2>/dev/null || echo "No frontend directory"
+  displayName: 'Analyze changes and structure'
