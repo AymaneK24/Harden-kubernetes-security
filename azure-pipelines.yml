@@ -1,28 +1,16 @@
-trigger:
-  branches:
-    include:
-    - main
-
-pool:
-  name: Default
-
-
-steps:
-- checkout: self
-
-- script: |
-    echo "Simple CI/CD Pipeline"
-    echo "====================="
-    
-    # List changes
-    echo "Changed files:"
-    git diff --name-only HEAD^ HEAD || git log -1 --name-only
-    
-    echo ""
-    echo "Backend structure:"
-    ls -la backend/ 2>/dev/null || echo "No backend directory"
-    
-    echo ""
-    echo "Frontend structure:"
-    ls -la frontend/ 2>/dev/null || echo "No frontend directory"
-  displayName: 'Analyze changes and structure'
+jobs:
+- job: Linux
+  pool:
+    vmImage: 'ubuntu-latest'
+  steps:
+  - script: echo hello from Linux
+- job: macOS
+  pool:
+    vmImage: 'macOS-latest'
+  steps:
+  - script: echo hello from macOS
+- job: Windows
+  pool:
+    vmImage: 'windows-latest'
+  steps:
+  - script: echo hello from Windows
