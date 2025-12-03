@@ -1,16 +1,19 @@
-jobs:
-- job: Linux
-  pool:
-    vmImage: 'ubuntu-latest'
-  steps:
-  - script: echo hello from Linux
-- job: macOS
-  pool:
-    vmImage: 'macOS-latest'
-  steps:
-  - script: echo hello from macOS
-- job: Windows
-  pool:
-    vmImage: 'windows-latest'
-  steps:
-  - script: echo hello from Windows
+trigger:
+  branches:
+    include:
+    - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+steps:
+- checkout: self
+
+- script: |
+    echo "Hello from Microsoft-hosted agent!"
+    echo "=================================="
+    echo "This is running on a fresh Ubuntu VM"
+    echo "Agent OS: $(Agent.OS)"
+    echo "Build ID: $(Build.BuildId)"
+    echo "Branch: $(Build.SourceBranchName)"
+  displayName: 'Test Microsoft-hosted agent'
