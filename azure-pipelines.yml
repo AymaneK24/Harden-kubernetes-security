@@ -1,13 +1,6 @@
-# azure-pipelines-kubernetes-test.yaml
-trigger: none  # Manual runs only
-
-pool:
-  name: Default  # Your self-hosted Windows agent
-
-
 variables:
-  kubernetesServiceConnection: 'gg'  # ← CHANGE THIS
-
+  kubernetesServiceConnection: 'Kubernetes-Connection'
+  namespace: 'team10-deployment'
 
 stages:
 - stage: TestKubernetesConnection
@@ -16,15 +9,34 @@ stages:
   - job: TestConnection
     displayName: 'Validate Kubernetes Access'
     steps:
-    
     - checkout: none
-    - task: Kubernetes@1
+    
+    # PowerShell approach with kubeconfig file
+    - task: PowerShell@2
+      displayName: 'Test kubeconfig access with PowerShell'
       inputs:
-        connectionType: 'Kubernetes Service Connection'
-        kubernetesServiceEndpoint: 'gg'
-        namespace: 'team10-deployment'
-        command: 'get'
-        arguments: 'nodes -n team10-deployment'
-        secretType: 'dockerRegistry'
-        containerRegistryType: 'Azure Container Registry'
-        
+        targetType: 'inline'
+        script: |
+          # Check if kubectl is installed
+          $kubectlCheck = Get-Command kubectl -ErrorAction SilentlyContinue
+          if (-not $kubectlCheck) {
+            Write-Error "kubectl is not installed or not in PATH"
+            exit 1
+          }
+          
+          # Test the kubeconfig
+          Write-Host "Testing Kubernetes access using kubeconfig..."
+          $result = kubectl --kubeconfig=team10-kubeconfig.yaml auth can-i --list -n $(namespace)
+          Write-Host "Access check result:"
+          Write-Host $result
+          
+          # Also test basic connectivity
+          Write-Host "`nTesting basic connectivity..."
+          kubectl --kubeconfig=team10-kubeconfig.yaml get pods -n $(namespace) --request-timeout=5s
+          
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "`n✅ Kubernetes connection successful!"
+          } else {
+            Write-Error "❌ Kubernetes connection failed!"
+            exit 1
+          }
