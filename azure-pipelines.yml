@@ -3,106 +3,49 @@ trigger:
     include:
     - main
 
-resources:
-- repo: self
+pool:
+  vmImage: 'ubuntu-latest'
+  demands:  # Optional: Add demands if using self-hosted agents
+  - agent.name -equals YourAgentName
 
-variables:
-  tag: '$(Build.BuildId)'
+jobs:
+- job: Build
+  displayName: Build and Test
+  strategy:
+    maxParallel: 1  # Limit parallel execution to 1 job at a time
   
-stages:
-
-- stage: DetectChanges
-  displayName: Detect Changes
-  jobs:
-  - job: DetectChangesJob
-    displayName: Detect Changes Job
-    steps:
-    - checkout: self
-      fetchDepth: 2  # Important pour git diff
-    
-    - task: Bash@3
-      displayName: 'Detect Backend Changes'
-      inputs:
-        targetType: 'inline'
-        script: |
-          echo "Checking for backend changes..."
-          if git diff --name-only HEAD^ HEAD | grep -q "^backend/"; then
-            echo "##vso[task.setvariable variable=backendChanged;isOutput=true]true"
-            echo "Backend changes detected"
-          else
-            echo "##vso[task.setvariable variable=backendChanged;isOutput=true]false"
-            echo "No backend changes"
-          fi
-      name: detectBackend
-
-    - task: Bash@3
-      displayName: 'Detect Frontend Changes'
-      inputs:
-        targetType: 'inline'
-        script: |
-          echo "Checking for frontend changes..."
-          if git diff --name-only HEAD^ HEAD | grep -q "^frontend/"; then
-            echo "##vso[task.setvariable variable=frontendChanged;isOutput=true]true"
-            echo "Frontend changes detected"
-          else
-            echo "##vso[task.setvariable variable=frontendChanged;isOutput=true]false"
-            echo "No frontend changes"
-          fi
-      name: detectFrontend
-
-- stage: BuildBackend
-  displayName: Build Backend
-  dependsOn: DetectChanges
-  condition: eq(dependencies.DetectChanges.outputs['DetectChangesJob.detectBackend.backendChanged'], 'true')
-  jobs:
-  - job: BuildBackendJob
-    displayName: Build Backend Job
-    steps:
-    - checkout: self
-    
-    - task: Bash@3
-      displayName: 'Build Backend Docker Image'
-      inputs:
-        targetType: 'inline'
-        script: |
+  steps:
+  - checkout: self
+  
+  - task: Bash@3
+    displayName: 'Run Build Process'
+    inputs:
+      targetType: 'inline'
+      script: |
+        echo "Starting build process..."
+        
+        # Detect changes
+        echo "=== Detecting Changes ==="
+        CHANGED_FILES=$(git diff --name-only HEAD^ HEAD 2>/dev/null || git diff --name-only HEAD~1 HEAD || echo "")
+        
+        if echo "$CHANGED_FILES" | grep -q "^backend/"; then
+          echo "Building backend..."
           cd backend
           # Add your backend build commands here
-          echo "Building backend Docker image..."
-          # Example: docker build -t backend:$(tag) .
-
-- stage: BuildFrontend
-  displayName: Build Frontend
-  dependsOn: DetectChanges
-  condition: eq(dependencies.DetectChanges.outputs['DetectChangesJob.detectFrontend.frontendChanged'], 'true')
-  jobs:
-  - job: BuildFrontendJob
-    displayName: Build Frontend Job
-    steps:
-    - checkout: self
-    
-    - task: Bash@3
-      displayName: 'Build Frontend Docker Image'
-      inputs:
-        targetType: 'inline'
-        script: |
+          # Example: docker build -t backend:latest .
+          cd ..
+        else
+          echo "Skipping backend build - no changes detected"
+        fi
+        
+        if echo "$CHANGED_FILES" | grep -q "^frontend/"; then
+          echo "Building frontend..."
           cd frontend
           # Add your frontend build commands here
-          echo "Building frontend Docker image..."
-          # Example: docker build -t frontend:$(tag) .
-
-- stage: Deploy
-  displayName: Deploy Application
-  dependsOn: 
-  - BuildBackend
-  - BuildFrontend
-  jobs:
-  - job: DeployJob
-    displayName: Deploy Job
-    steps:
-    - task: Bash@3
-      displayName: 'Deploy Application'
-      inputs:
-        targetType: 'inline'
-        script: |
-          echo "Deploying application..."
-          # Add your deployment commands here
+          # Example: docker build -t frontend:latest .
+          cd ..
+        else
+          echo "Skipping frontend build - no changes detected"
+        fi
+        
+        echo "Build process completed"
