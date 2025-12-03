@@ -5,47 +5,36 @@ trigger:
 
 pool:
   vmImage: 'ubuntu-latest'
-  demands:  # Optional: Add demands if using self-hosted agents
-  - agent.name -equals YourAgentName
 
-jobs:
-- job: Build
-  displayName: Build and Test
-  strategy:
-    maxParallel: 1  # Limit parallel execution to 1 job at a time
-  
-  steps:
-  - checkout: self
-  
-  - task: Bash@3
-    displayName: 'Run Build Process'
-    inputs:
-      targetType: 'inline'
-      script: |
-        echo "Starting build process..."
-        
-        # Detect changes
-        echo "=== Detecting Changes ==="
-        CHANGED_FILES=$(git diff --name-only HEAD^ HEAD 2>/dev/null || git diff --name-only HEAD~1 HEAD || echo "")
-        
-        if echo "$CHANGED_FILES" | grep -q "^backend/"; then
-          echo "Building backend..."
-          cd backend
-          # Add your backend build commands here
-          # Example: docker build -t backend:latest .
-          cd ..
-        else
-          echo "Skipping backend build - no changes detected"
-        fi
-        
-        if echo "$CHANGED_FILES" | grep -q "^frontend/"; then
-          echo "Building frontend..."
-          cd frontend
-          # Add your frontend build commands here
-          # Example: docker build -t frontend:latest .
-          cd ..
-        else
-          echo "Skipping frontend build - no changes detected"
-        fi
-        
-        echo "Build process completed"
+stages:
+- stage: Build
+  displayName: Build Stage
+  jobs:
+  - job: BuildBackend
+    displayName: Build Backend
+    steps:
+    - checkout: self
+    - script: |
+        echo "Building backend..."
+        # Your backend build commands
+      displayName: 'Build Backend'
+    
+  - job: BuildFrontend
+    displayName: Build Frontend
+    dependsOn: BuildBackend  # Run sequentially after backend
+    steps:
+    - checkout: self
+    - script: |
+        echo "Building frontend..."
+        # Your frontend build commands
+      displayName: 'Build Frontend'
+    
+  - job: Deploy
+    displayName: Deploy
+    dependsOn: BuildFrontend  # Run sequentially after frontend
+    steps:
+    - checkout: self
+    - script: |
+        echo "Deploying application..."
+        # Your deployment commands
+      displayName: 'Deploy'
