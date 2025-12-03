@@ -1,19 +1,27 @@
 trigger:
-  branches:
-    include:
-    - main
+- main
 
-pool:
-  vmImage: 'ubuntu-latest'
+pool: Default  # Uses your self-hosted Windows agent
 
 steps:
-- checkout: self
+- checkout: self  # Gets your code from repo
 
-- script: |
-    echo "Hello from Microsoft-hosted agent!"
-    echo "=================================="
-    echo "This is running on a fresh Ubuntu VM"
-    echo "Agent OS: $(Agent.OS)"
-    echo "Build ID: $(Build.BuildId)"
-    echo "Branch: $(Build.SourceBranchName)"
-  displayName: 'Test Microsoft-hosted agent'
+- powershell: |
+    Write-Host "=========================================" -ForegroundColor Cyan
+    Write-Host "SIMPLE AGENT TEST" -ForegroundColor Yellow
+    Write-Host "=========================================" -ForegroundColor Cyan
+    
+    # Basic info
+    Write-Host "Agent Name: $env:AGENT_NAME"
+    Write-Host "Computer Name: $env:COMPUTERNAME"
+    Write-Host "Current Directory: $(Get-Location)"
+    
+    # Show date/time
+    Write-Host "Current Time: $(Get-Date)"
+    
+    # List files in repo
+    Write-Host "`nFiles in repository:" -ForegroundColor Green
+    Get-ChildItem | Format-Table Name, LastWriteTime
+    
+    Write-Host "`n=== TEST COMPLETE ===" -ForegroundColor Green
+  displayName: 'Simple agent test'
