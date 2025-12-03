@@ -1,27 +1,109 @@
 trigger:
-- main
+  branches:
+    include:
+    - main
 
-pool: Default  # Uses your self-hosted Windows agent
+  paths:
+    include:
+    - frontend/**
+    - backend/**
 
-steps:
-- checkout: self  # Gets your code from repo
+resources:
+- repo: self
 
-- powershell: |
-    Write-Host "=========================================" -ForegroundColor Cyan
-    Write-Host "SIMPLE AGENT TEST" -ForegroundColor Yellow
-    Write-Host "=========================================" -ForegroundColor Cyan
+variables:
+  tag: '$(Build.BuildId)'
+
+stages:
+- stage: DetectChanges
+  displayName: Detect Changes
+  jobs:
+  - job: Detect
+    displayName: Detect Changed Components
+    pool: Default  # Use your self-hosted Windows agent
+    steps:
+    - checkout: self
+      fetchDepth: 2  # Get last 2 commits for comparison
     
-    # Basic info
-    Write-Host "Agent Name: $env:AGENT_NAME"
-    Write-Host "Computer Name: $env:COMPUTERNAME"
-    Write-Host "Current Directory: $(Get-Location)"
+    - powershell: |
+        Write-Host "Detecting changed files..."
+        
+        # Get changed files between current and previous commit
+        $changedFiles = git diff --name-only HEAD HEAD~1
+        Write-Host "Changed files:"
+        $changedFiles | ForEach-Object { Write-Host $_ }
+        
+        $buildFrontend = "false"
+        $buildBackend = "false"
+        
+        foreach ($file in $changedFiles) {
+          if ($file -like "frontend/*") {
+            $buildFrontend = "true"
+          }
+          if ($file -like "backend/*") {
+            $buildBackend = "true"
+          }
+        }
+        
+        # Set output variables
+        Write-Host "##vso[task.setvariable variable=buildFrontend;isOutput=true]$buildFrontend"
+        Write-Host "##vso[task.setvariable variable=buildBackend;isOutput=true]$buildBackend"
+        
+        Write-Host "==============Build frontend $buildFrontend =============="
+        Write-Host "==============Build backend  $buildBackend=============="
+      name: detectChanges
+
+- stage: BuildComponents
+  displayName: Build Components
+  dependsOn: DetectChanges
+  condition: succeeded()
+  jobs:
+  - job: BuildBackend
+    displayName: Build Backend
+    condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildBackend'], 'true')
+    pool: Default  # Use your self-hosted Windows agent
+    steps:
+    - checkout: self
     
-    # Show date/time
-    Write-Host "Current Time: $(Get-Date)"
+    - powershell: |
+        Write-Host "==============Building Backend Docker Image=============="
+        Write-Host "==============Docker version:=============="
+        docker --version
+        
+        # Build backend Docker image
+        $backendPath = Join-Path $env:BUILD_SOURCESDIRECTORY "backend"
+        if (Test-Path $backendPath) {
+          Write-Host "Building from: $backendPath"
+          docker build -t "backend:$(tag)" -f "$backendPath\Dockerfile" "$backendPath"
+          
+          # List built images
+          Write-Host "==============Built images:=============="
+          docker images
+        } else {
+          Write-Error "Backend directory not found at: $backendPath"
+        }
+      displayName: 'Build Backend Docker Image'
     
-    # List files in repo
-    Write-Host "`nFiles in repository:" -ForegroundColor Green
-    Get-ChildItem | Format-Table Name, LastWriteTime
+  - job: BuildFrontend
+    displayName: Build Frontend
+    condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildFrontend'], 'true')
+    pool: Default  # Use your self-hosted Windows agent
+    steps:
+    - checkout: self
     
-    Write-Host "`n=== TEST COMPLETE ===" -ForegroundColor Green
-  displayName: 'Simple agent test'
+    - powershell: |
+        Write-Host "==============Building Frontend Docker Image=============="
+        
+        # Build frontend Docker image
+        $frontendPath = Join-Path $env:BUILD_SOURCESDIRECTORY "frontend"
+        if (Test-Path $frontendPath) {
+          Write-Host "Building from: $frontendPath"
+          docker build -t "frontend:$(tag)" -f "$frontendPath\Dockerfile" "$frontendPath"
+          
+          # List built images
+          Write-Host "Built images:"
+          docker images
+        } else {
+          Write-Error "Frontend directory not found at: $frontendPath"
+        }
+      displayName: 'Build Frontend Docker Image'
