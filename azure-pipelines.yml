@@ -25,7 +25,7 @@ stages:
       name: kubeconfig
       displayName: 'Downloading Kubeconfig securely'
       inputs:
-        secureFile: 'team10-kubeconfig.yml'
+        secureFile: 'team10-kubeconfig.yaml'
         retryCount: '2'
 
     - task: PowerShell@2
