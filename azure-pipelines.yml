@@ -92,11 +92,11 @@ stages:
           dockerfilePath="$backendPath/Dockerfile"
           if [ -f "$dockerfilePath" ]; then
             echo "Dockerfile found at: $dockerfilePath"
-            docker build -t "aymanekh24/todo-backend-Latest:$(tag)" -f "$dockerfilePath" "$backendPath"
+            docker build -t "aymanekh24/todo-backend-latest:$(tag)" -f "$dockerfilePath" "$backendPath"
             
             # List built images
             echo "============== Built images: =============="
-            docker images aymanekh24/todo-backend-Latest
+            docker images aymanekh24/todo-backend-latest
           else
             echo "##vso[task.logissue type=error]Dockerfile not found at: $dockerfilePath"
             exit 1
@@ -130,11 +130,11 @@ stages:
           dockerfilePath="$frontendPath/Dockerfile"
           if [ -f "$dockerfilePath" ]; then
             echo "Dockerfile found at: $dockerfilePath"
-            docker build -t "aymanekh24/todo-frontend-Latest:$(tag)" -f "$dockerfilePath" "$frontendPath"
+            docker build -t "aymanekh24/todo-frontend-latest:$(tag)" -f "$dockerfilePath" "$frontendPath"
             
             # List built images
             echo "Built images:"
-            docker images aymanekh24/todo-frontend-Latest
+            docker images aymanekh24/todo-frontend-latest
           else
             echo "##vso[task.logissue type=error]Dockerfile not found at: $dockerfilePath"
             exit 1
