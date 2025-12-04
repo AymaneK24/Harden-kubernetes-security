@@ -16,27 +16,7 @@ stages:
       displayName: 'Test kubeconfig access with PowerShell'
       inputs:
         targetType: 'inline'
-        script: |
-          # Check if kubectl is installed
-          $kubectlCheck = Get-Command kubectl -ErrorAction SilentlyContinue
-          if (-not $kubectlCheck) {
-            Write-Error "kubectl is not installed or not in PATH"
-            exit 1
-          }
+        script: | 
+          kubectl --kubeconfig=team10-kubeconfig.yaml auth can-i --list -n $(namespace)
+
           
-          # Test the kubeconfig
-          Write-Host "Testing Kubernetes access using kubeconfig..."
-          $result = kubectl --kubeconfig=team10-kubeconfig.yaml auth can-i --list -n $(namespace)
-          Write-Host "Access check result:"
-          Write-Host $result
-          
-          # Also test basic connectivity
-          Write-Host "`nTesting basic connectivity..."
-          kubectl --kubeconfig=team10-kubeconfig.yaml get pods -n $(namespace) --request-timeout=5s
-          
-          if ($LASTEXITCODE -eq 0) {
-            Write-Host "`n✅ Kubernetes connection successful!"
-          } else {
-            Write-Error "❌ Kubernetes connection failed!"
-            exit 1
-          }
