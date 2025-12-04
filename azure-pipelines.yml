@@ -66,69 +66,10 @@ stages:
       name: detectChanges
       displayName: 'Detect Changes'
 
-- stage: Test_K8s_Connection
-  displayName: Testing Connection to k8s
-  dependsOn: []  # Run independently
-  jobs:
-  - job: Download_KubeConfig_File
-    displayName: Download and Test KubeConfig
-    pool:
-      vmImage: 'ubuntu-latest'
-    steps:
-    - checkout: none
-    
-    - task: DownloadSecureFile@1
-      name: kubeconfig
-      displayName: 'Downloading Kubeconfig securely'
-      inputs:
-        secureFile: 'team10-kubeconfig.yaml'
-        retryCount: '2'
-
-    - bash: |
-        echo "Checking if the kubeconfig was downloaded..."
-        echo "Expected path: $(kubeconfig.secureFilePath)"
-        
-        if [ -f "$(kubeconfig.secureFilePath)" ]; then
-          echo "Kubeconfig file exists"
-          ls -la "$(kubeconfig.secureFilePath)"
-          echo "Current directory files:"
-          ls -la
-          
-          # Copy kubeconfig to current directory for kubectl
-          cp "$(kubeconfig.secureFilePath)" ./team10-kubeconfig.yaml
-          echo "Kubeconfig copied to working directory"
-        else
-          echo "Kubeconfig file not found"
-        fi
-      displayName: 'Verify Kubeconfig Download'
-
-    - task: KubectlInstaller@0
-      displayName: 'Install kubectl'
-      inputs:
-        kubectlVersion: 'latest'
-
-    - bash: |
-        echo "Listing my permissions on the Namespace inside the k8s Cluster"
-        
-        # Export KUBECONFIG environment variable
-        export KUBECONFIG=./team10-kubeconfig.yaml
-        
-        # Test connection and list permissions
-        kubectl auth can-i --list -n $(namespace)
-        
-        echo -e "\nKubernetes Cluster Version"
-        kubectl version
-        
-        echo -e "\nTesting namespace access"
-        kubectl get pods -n $(namespace) || echo "Cannot list pods, but connection works"
-        
-        echo "Yes, We can Access The namespace Successfully!"
-      displayName: 'Test Kubernetes Connection'
 
 - stage: BuildComponents
   displayName: Build Components
-  dependsOn:
-  - DetectChanges
+  dependsOn: []
   condition: succeeded()
   jobs:
   - job: BuildBackend
@@ -208,3 +149,76 @@ stages:
           exit 1
         fi
       displayName: 'Build Frontend Docker Image'
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+- stage: Test_K8s_Connection
+  displayName: Testing Connection to k8s
+  dependsOn: []  # Run independently
+  jobs:
+  - job: Download_KubeConfig_File
+    displayName: Download and Test KubeConfig
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps:
+    - checkout: none
+    
+    - task: DownloadSecureFile@1
+      name: kubeconfig
+      displayName: 'Downloading Kubeconfig securely'
+      inputs:
+        secureFile: 'team10-kubeconfig.yaml'
+        retryCount: '2'
+
+    - bash: |
+        echo "Checking if the kubeconfig was downloaded..."
+        echo "Expected path: $(kubeconfig.secureFilePath)"
+        
+        if [ -f "$(kubeconfig.secureFilePath)" ]; then
+          echo "Kubeconfig file exists"
+          ls -la "$(kubeconfig.secureFilePath)"
+          echo "Current directory files:"
+          ls -la
+          
+          # Copy kubeconfig to current directory for kubectl
+          cp "$(kubeconfig.secureFilePath)" ./team10-kubeconfig.yaml
+          echo "Kubeconfig copied to working directory"
+        else
+          echo "Kubeconfig file not found"
+        fi
+      displayName: 'Verify Kubeconfig Download'
+
+    - task: KubectlInstaller@0
+      displayName: 'Install kubectl'
+      inputs:
+        kubectlVersion: 'latest'
+
+    - bash: |
+        echo "Listing my permissions on the Namespace inside the k8s Cluster"
+        
+        # Export KUBECONFIG environment variable
+        export KUBECONFIG=./team10-kubeconfig.yaml
+        
+        # Test connection and list permissions
+        kubectl auth can-i --list -n $(namespace)
+        
+        echo -e "\nKubernetes Cluster Version"
+        kubectl version
+        
+        echo -e "\nTesting namespace access"
+        kubectl get pods -n $(namespace) || echo "Cannot list pods, but connection works"
+        
+        echo "Yes, We can Access The namespace Successfully!"
+      displayName: 'Test Kubernetes Connection'
