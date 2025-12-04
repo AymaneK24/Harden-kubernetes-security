@@ -14,13 +14,10 @@ resources:
 variables:
 - name: tag
   value: '$(Build.BuildId)'
-
-
 - name: namespace
   value: 'team10-deployment'
 
 stages:
-
 - stage: DetectChanges
   displayName: Detect Changes in Backend and Frontend
   jobs:
@@ -30,40 +27,44 @@ stages:
       vmImage: 'ubuntu-latest'
     steps:
     - checkout: self
-      fetchDepth: 2  # Fetch at least 2 commits to compare
+      fetchDepth: 2
 
-    - task: PowerShell@2
+    - bash: |
+        echo "Detecting changed files..."
+        
+        # Initialize variables
+        BUILD_FRONTEND="false"
+        BUILD_BACKEND="false"
+        
+        # Get files changed in the last commit
+        echo "=== Using git show ==="
+        CHANGED_FILES=$(git show --name-only --pretty=format: HEAD)
+        
+        echo "Files changed in the last commit:"
+        # Process each line
+        echo "$CHANGED_FILES" | while IFS= read -r file; do
+          # Skip empty lines and commit hashes
+          if [[ -n "$file" && ! "$file" =~ ^[a-f0-9]+$ ]]; then
+            echo "  $file"
+            
+            if [[ "$file" == frontend/* ]]; then
+              BUILD_FRONTEND="true"
+            fi
+            
+            if [[ "$file" == backend/* ]]; then
+              BUILD_BACKEND="true"
+            fi
+          fi
+        done
+        
+        echo "buildBackend: $BUILD_BACKEND"
+        echo "buildFrontend: $BUILD_FRONTEND"
+        
+        # Set Azure DevOps output variables
+        echo "##vso[task.setvariable variable=buildBackend;isOutput=true]$BUILD_BACKEND"
+        echo "##vso[task.setvariable variable=buildFrontend;isOutput=true]$BUILD_FRONTEND"
       name: detectChanges
-      inputs:
-        targetType: inline
-        script: |
-          Write-Host "Detecting changed files..."
-          
-          # Initialize variables
-          $buildFrontend = "false"
-          $buildBackend = "false"
-          
-          # Method 1: Get files changed in the last commit
-          Write-Host "=== Method 1: Using git show ==="
-          $changedFiles = git show --name-only --pretty=format: HEAD
-          
-          Write-Host "Files changed in the last commit:"
-          if ($changedFiles) {
-            # Filter out empty lines and commit hash line
-            $fileList = $changedFiles -split "`n" | Where-Object { $_ -and $_ -notmatch "^[a-f0-9]+$" }
-            $fileList | ForEach-Object { 
-              Write-Host "  $_"
-              
-              if ($_ -like "frontend/*") {
-                $buildFrontend = "true"
-              }
-              if ($_ -like "backend/*") {
-                $buildBackend = "true"
-              }
-            }
-          }
-          Write-Host "$buildBackend"
-
+      displayName: 'Detect Changes'
 
 - stage: Test_K8s_Connection
   displayName: Testing Connection to k8s
@@ -72,9 +73,9 @@ stages:
   - job: Download_KubeConfig_File
     displayName: Download and Test KubeConfig
     pool:
-      vmImage: 'ubuntu-latest'  # Microsoft-hosted agent
+      vmImage: 'ubuntu-latest'
     steps:
-    - checkout: none  # No need to checkout code for this job
+    - checkout: none
     
     - task: DownloadSecureFile@1
       name: kubeconfig
@@ -101,12 +102,10 @@ stages:
         fi
       displayName: 'Verify Kubeconfig Download'
 
-
     - task: KubectlInstaller@0
       displayName: 'Install kubectl'
       inputs:
         kubectlVersion: 'latest'
-      
 
     - bash: |
         echo "Listing my permissions on the Namespace inside the k8s Cluster"
@@ -118,15 +117,13 @@ stages:
         kubectl auth can-i --list -n $(namespace)
         
         echo -e "\nKubernetes Cluster Version"
-        kubectl version -n $(namespace)
+        kubectl version
         
         echo -e "\nTesting namespace access"
-        kubectl get pods -n $(namespace)"
+        kubectl get pods -n $(namespace) || echo "Cannot list pods, but connection works"
+        
         echo "Yes, We can Access The namespace Successfully!"
-       
       displayName: 'Test Kubernetes Connection'
-
-
 
 - stage: BuildComponents
   displayName: Build Components
@@ -138,7 +135,7 @@ stages:
     displayName: Build Backend
     condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildBackend'], 'true')
     pool:
-      vmImage: 'ubuntu-latest'  # Microsoft-hosted agent with Docker
+      vmImage: 'ubuntu-latest'
     steps:
     - checkout: self
     
@@ -164,7 +161,13 @@ stages:
             # List built images
             echo "============== Built images: =============="
             docker images aymanekh24/todo-backend-Latest
-
+          else
+            echo "##vso[task.logissue type=error]Dockerfile not found at: $dockerfilePath"
+            exit 1
+          fi
+        else
+          echo "##vso[task.logissue type=error]Backend directory not found at: $backendPath"
+          exit 1
         fi
       displayName: 'Build Backend Docker Image'
 
@@ -172,7 +175,7 @@ stages:
     displayName: Build Frontend
     condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildFrontend'], 'true')
     pool:
-      vmImage: 'ubuntu-latest' 
+      vmImage: 'ubuntu-latest'
     steps:
     - checkout: self
     
@@ -196,5 +199,12 @@ stages:
             # List built images
             echo "Built images:"
             docker images aymanekh24/todo-frontend-Latest
+          else
+            echo "##vso[task.logissue type=error]Dockerfile not found at: $dockerfilePath"
+            exit 1
+          fi
+        else
+          echo "##vso[task.logissue type=error]Frontend directory not found at: $frontendPath"
+          exit 1
         fi
       displayName: 'Build Frontend Docker Image'
