@@ -6,13 +6,20 @@ trigger:
     include:
     - frontend/**
     - backend/**
+
+
 resources:
   repositories:
   - repository: self
+
+
 variables:
 - name: tag
   value: '$(Build.BuildId)'
+
+
 stages:
+
 - stage: DetectChanges
   displayName: Detect Changes
   jobs:
@@ -55,6 +62,23 @@ stages:
 
           Write-Host "==============Build frontend $buildFrontend =============="
           Write-Host "==============Build backend  $buildBackend=============="
+
+
+
+- stage: Test_K8s_Connection
+  displayName: Testing Connection ton k8s
+  jobs:
+    - job: ListFiles
+      displayName: listing files
+      steps:
+        - task: PowerShell@2
+          name: ListFiles
+          inputs:
+            targetType: inline
+            script: |
+              Write-Host "Listing Files"
+              dir
+
 - stage: BuildComponents
   displayName: Build Components
   dependsOn:
