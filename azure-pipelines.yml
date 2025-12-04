@@ -7,11 +7,9 @@ trigger:
     - frontend/**
     - backend/**
 
-
 resources:
   repositories:
   - repository: self
-
 
 variables:
 - name: tag
@@ -21,9 +19,7 @@ variables:
 - name: namespace
   value: 'team10-deployment'
 
-
 stages:
-
 - stage: DetectChanges
   displayName: Detect Changes
   jobs:
@@ -32,71 +28,86 @@ stages:
     pool:
       name: Default
     steps:
+    - checkout: self
+      fetchDepth: 2  # Fetch at least 2 commits to compare
+
     - task: PowerShell@2
       name: detectChanges
       inputs:
         targetType: inline
         script: |
           Write-Host "Detecting changed files..."
-
-          # Get changed files between current and previous commit
-          $changedFiles = git diff --name-only HEAD HEAD~1
-          Write-Host "Changed files:"
-          $changedFiles | ForEach-Object { Write-Host $_ }
-
+          
+          # Initialize variables
           $buildFrontend = "false"
           $buildBackend = "false"
-
-          foreach ($file in $changedFiles) {
-            if ($file -like "frontend/*") {
-              $buildFrontend = "true"
+          
+          # Check if this is the first commit
+          $commitCount = git rev-list --count HEAD
+          
+          if ([int]$commitCount -gt 1) {
+            # Get changed files between current and previous commit
+            $changedFiles = git diff --name-only HEAD HEAD~1
+            Write-Host "Changed files between HEAD and HEAD~1:"
+            $changedFiles | ForEach-Object { Write-Host "  $_" }
+            
+            foreach ($file in $changedFiles) {
+              if ($file -like "frontend/*") {
+                $buildFrontend = "true"
+              }
+              if ($file -like "backend/*") {
+                $buildBackend = "true"
+              }
             }
-            if ($file -like "backend/*") {
-              $buildBackend = "true"
-            }
+          } else {
+            # First commit - build everything
+            Write-Host "First commit detected, building both frontend and backend"
+            $buildFrontend = "true"
+            $buildBackend = "true"
+            
+            # List all files in the repository
+            Write-Host "All files in repository:"
+            Get-ChildItem -Recurse -File | ForEach-Object { Write-Host "  $($_.FullName)" }
           }
-
+          
           # Set output variables
           Write-Host "##vso[task.setvariable variable=buildFrontend;isOutput=true]$buildFrontend"
           Write-Host "##vso[task.setvariable variable=buildBackend;isOutput=true]$buildBackend"
-
-          Write-Host "==============Build frontend $buildFrontend =============="
-          Write-Host "==============Build backend  $buildBackend=============="
-
-
+          
+          Write-Host "============== Build frontend: $buildFrontend =============="
+          Write-Host "============== Build backend:  $buildBackend =============="
 
 - stage: Test_K8s_Connection
-  displayName: Testing Connection ton k8s
+  displayName: Testing Connection to k8s
+  dependsOn: []  # Run independently
   jobs:
-
   - job: Download_KubeConfig_File
-    displayName: DownloadKubeConfig
+    displayName: Download KubeConfig
     steps:
+    - checkout: none  # No need to checkout code for this job
+    
     - task: DownloadSecureFile@1
       name: kubeconfig
       displayName: 'Downloading Kubeconfig securely'
       inputs:
         secureFile: 'team10-kubeconfig.yaml'
         retryCount: '2'
-
-  - job: Check_File
-    displayName: Check the File
-    steps:
+    
     - task: PowerShell@2
+      displayName: 'Verify Kubeconfig Download'
       inputs:
         targetType: 'inline'
         script: |
-          Write-Host "Checking if the downloaded file exists"
-          $testFile = Get-ChildItem -Path "team10-kubeconfig.yaml" -ErrorAction SilentlyContinue
-          if ($testFile -and $testFile.Name -eq "team10-kubeconfig.yaml") {
-              Write-Host "Test passed - File exists and downloaded successfully"
-          } else {
-              Write-Host "Test failed - File does not exist"
-              
-              Write-Host "Files in current directory:"
-              Get-ChildItem
-          }
-
+          Write-Host "Checking if the kubeconfig was downloaded..."
+          
+          # The secure file is downloaded to a special location
+          $kubeconfigPath = "$(kubeconfig.secureFilePath)"
+          Write-Host "Expected path: $kubeconfigPath"
+          
+          if (Test-Path $kubeconfigPath) {
+            Write-Host "✓ Kubeconfig file exists"
+            Write-Host "File size: $((Get-Item $kubeconfigPath).Length) bytes"            
+          } 
 
 - stage: BuildComponents
   displayName: Build Components
@@ -110,19 +121,80 @@ stages:
     pool:
       name: Default
     steps:
+    - checkout: self
+    
     - task: PowerShell@2
       displayName: 'Build Backend Docker Image'
       inputs:
         targetType: inline
-        script: "Write-Host \"==============Building Backend Docker Image==============\"\nWrite-Host \"==============Docker version:==============\"\ndocker --version\n\n# Build backend Docker image\n$backendPath = Join-Path $env:BUILD_SOURCESDIRECTORY \"backend\"\nif (Test-Path $backendPath) {\n  Write-Host \"Building from: $backendPath\"\n  docker build -t \"aymanekh24/todo-backend:version$(tag)\" -f \"$backendPath\\Dockerfile\" \"$backendPath\"\n  docker tag \"aymanekh24/todo-backend:version$(tag)\" \"aymanekh24/todo-backend:version$(tag)\"\n  # List built images\n  Write-Host \"==============Built images:==============\"\n  docker images \n} else {\n  Write-Error \"Backend directory not found at: $backendPath\"\n}\n"
+        script: |
+          Write-Host "============== Building Backend Docker Image =============="
+          Write-Host "============== Docker version: =============="
+          docker --version
+          
+          # Build backend Docker image
+          $backendPath = Join-Path $env:BUILD_SOURCESDIRECTORY "backend"
+          Write-Host "Looking for backend at: $backendPath"
+          
+          if (Test-Path $backendPath) {
+            Write-Host "✓ Backend directory found"
+            Write-Host "Building from: $backendPath"
+            
+            # Check if Dockerfile exists
+            $dockerfilePath = Join-Path $backendPath "Dockerfile"
+            if (Test-Path $dockerfilePath) {
+              Write-Host "✓ Dockerfile found at: $dockerfilePath"
+              docker build -t "aymanekh24/todo-backend:$(tag)" -f "$dockerfilePath" "$backendPath"
+              
+              # List built images
+              Write-Host "============== Built images: =============="
+              docker images
+            } else {
+              Write-Error "Dockerfile not found at: $dockerfilePath"
+            }
+          } else {
+            Write-Error "Backend directory not found at: $backendPath"
+            Write-Host "Available directories in root:"
+            Get-ChildItem $env:BUILD_SOURCESDIRECTORY -Directory | Select-Object Name
+          }
+  
   - job: BuildFrontend
     displayName: Build Frontend
     condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildFrontend'], 'true')
     pool:
       name: Default
     steps:
+    - checkout: self
+    
     - task: PowerShell@2
       displayName: 'Build Frontend Docker Image'
       inputs:
         targetType: inline
-        script: "Write-Host \"==============Building Frontend Docker Image==============\"\n\n# Build frontend Docker image\n$frontendPath = Join-Path $env:BUILD_SOURCESDIRECTORY \"frontend\"\nif (Test-Path $frontendPath) {\n  Write-Host \"Building from: $frontendPath\"\n  docker build -t \"aymanekh24/todo-frontend:$(tag)\" -f \"$frontendPath\\Dockerfile\" \"$frontendPath\"\n  \n  # List built images\n  Write-Host \"Built images:\"\n  docker images\n} else {\n  Write-Error \"Frontend directory not found at: $frontendPath\"\n}\n"
+        script: |
+          Write-Host "============== Building Frontend Docker Image =============="
+          
+          # Build frontend Docker image
+          $frontendPath = Join-Path $env:BUILD_SOURCESDIRECTORY "frontend"
+          Write-Host "Looking for frontend at: $frontendPath"
+          
+          if (Test-Path $frontendPath) {
+            Write-Host "✓ Frontend directory found"
+            Write-Host "Building from: $frontendPath"
+            
+            # Check if Dockerfile exists
+            $dockerfilePath = Join-Path $frontendPath "Dockerfile"
+            if (Test-Path $dockerfilePath) {
+              Write-Host "✓ Dockerfile found at: $dockerfilePath"
+              docker build -t "aymanekh24/todo-frontend:$(tag)" -f "$dockerfilePath" "$frontendPath"
+              
+              # List built images
+              Write-Host "Built images:"
+              docker images
+            } else {
+              Write-Error "Dockerfile not found at: $dockerfilePath"
+            }
+          } else {
+            Write-Error "Frontend directory not found at: $frontendPath"
+            Write-Host "Available directories in root:"
+            Get-ChildItem $env:BUILD_SOURCESDIRECTORY -Directory | Select-Object Name
+          }
