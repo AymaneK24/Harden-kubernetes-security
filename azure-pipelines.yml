@@ -32,40 +32,34 @@ stages:
     - bash: |
         echo "Detecting changed files..."
         
-        # Initialize variables
         BUILD_FRONTEND="false"
         BUILD_BACKEND="false"
         
-        # Get files changed in the last commit
         echo "=== Using git show ==="
-        CHANGED_FILES=$(git show --name-only --pretty=format: HEAD)
         
-        echo "Files changed in the last commit:"
-        # Process each line
-        echo "$CHANGED_FILES" | while IFS= read -r file; do
-          # Skip empty lines and commit hashes
+        # Get changed files and check them directly
+        while IFS= read -r file; do
+          # git show outputs each file on a new line
           if [[ -n "$file" && ! "$file" =~ ^[a-f0-9]+$ ]]; then
-            echo "  $file"
-            
+            echo "Changed: $file"
             if [[ "$file" == frontend/* ]]; then
               BUILD_FRONTEND="true"
             fi
-            
             if [[ "$file" == backend/* ]]; then
               BUILD_BACKEND="true"
             fi
           fi
-        done
+        done < <(git show --name-only --pretty=format: HEAD)
         
-        echo "buildBackend: $BUILD_BACKEND"
-        echo "buildFrontend: $BUILD_FRONTEND"
+        echo ""
+        echo "Result:"
+        echo "Backend changes: $BUILD_BACKEND"
+        echo "Frontend changes: $BUILD_FRONTEND"
         
-        # Set Azure DevOps output variables
         echo "##vso[task.setvariable variable=buildBackend;isOutput=true]$BUILD_BACKEND"
         echo "##vso[task.setvariable variable=buildFrontend;isOutput=true]$BUILD_FRONTEND"
       name: detectChanges
       displayName: 'Detect Changes'
-
 
 - stage: BuildComponents
   displayName: Build Components
