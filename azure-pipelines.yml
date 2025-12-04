@@ -33,4 +33,4 @@ stages:
       inputs:
         targetType: 'inline'
         script: |
-          dir
+          dir "$(System.DefaultWorkingDirectory)"
