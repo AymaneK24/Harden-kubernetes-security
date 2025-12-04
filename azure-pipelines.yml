@@ -1,22 +1,55 @@
+trigger:
+  branches:
+    include:
+      - main
+
+resources:
+- repo: self
+
+pool: Default
+
 variables:
   kubernetesServiceConnection: 'Kubernetes-Connection'
   namespace: 'team10-deployment'
 
 stages:
-- stage: TestKubernetesConnection
+- stage: Testing_Kubernetes_Connection
   displayName: 'Test Kubernetes Connection'
   jobs:
   - job: TestConnection
     displayName: 'Validate Kubernetes Access'
     steps:
     - checkout: none
-    
-    # PowerShell approach with kubeconfig file
+
+    - task: DownloadSecureFile@1
+      name: kubeconfig
+      displayName: 'Downloading Kubeconfig securely'
+      inputs:
+        secureFile: 'team10-kubeconfig.yml'
+        retryCount: '2'
+
     - task: PowerShell@2
-      displayName: 'Test kubeconfig access with PowerShell'
+      displayName: 'Listing My Permissions'
       inputs:
         targetType: 'inline'
-        script: | 
-          kubectl --kubeconfig=team10-kubeconfig.yaml auth can-i --list -n $(namespace)
+        script: |
+          # Get the downloaded file path
+          $kubeconfigPath = "$(kubeconfig.secureFilePath)"
+          Write-Host "##[section]Kubeconfig path: $kubeconfigPath"
+          Write-Host "##[section]Checking permissions for namespace: $(namespace)"
 
-          
+          # Check if file exists
+          if (Test-Path $kubeconfigPath) {
+            Write-Host "##[section]File exists, checking permissions..."
+
+            # ACTUALLY RUN THE KUBECTL COMMAND
+            kubectl --kubeconfig=$kubeconfigPath auth can-i --list -n $(namespace)
+
+            # Also test basic connectivity
+            Write-Host "`n##[section]Testing cluster connectivity..."
+            kubectl --kubeconfig=$kubeconfigPath cluster-info
+          } else {
+            Write-Host "##[error]Kubeconfig file not found at: $kubeconfigPath"
+            Write-Host "##[error]Listing contents of Agent.TempDirectory:"
+            Get-ChildItem -Path "$(Agent.TempDirectory)"
+          }
