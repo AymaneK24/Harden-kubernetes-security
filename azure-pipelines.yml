@@ -33,5 +33,5 @@ stages:
       inputs:
         targetType: 'inline'
         script: |
-          dir "$(System.DefaultWorkingDirectory)"
-        pwsh: true
+          Get-Location
+          dir
