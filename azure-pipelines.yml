@@ -16,6 +16,10 @@ resources:
 variables:
 - name: tag
   value: '$(Build.BuildId)'
+- name: kubernetesServiceConnection
+  value: 'Kubernetes-Connection'
+- name: namespace
+  value: 'team10-deployment'
 
 
 stages:
@@ -28,10 +32,6 @@ stages:
     pool:
       name: Default
     steps:
-    - task: 6d15af64-176c-496d-b583-fd2ae21d4df4@1
-      inputs:
-        repository: self
-        fetchDepth: 2
     - task: PowerShell@2
       name: detectChanges
       inputs:
@@ -68,16 +68,35 @@ stages:
 - stage: Test_K8s_Connection
   displayName: Testing Connection ton k8s
   jobs:
-    - job: ListFiles
-      displayName: listing files
-      steps:
-        - task: PowerShell@2
-          name: ListFiles
-          inputs:
-            targetType: inline
-            script: |
-              Write-Host "Listing Files"
-              dir
+
+  - job: Download_KubeConfig_File
+    displayName: DownloadKubeConfig
+    steps:
+    - task: DownloadSecureFile@1
+      name: kubeconfig
+      displayName: 'Downloading Kubeconfig securely'
+      inputs:
+        secureFile: 'team10-kubeconfig.yaml'
+        retryCount: '2'
+
+  - job: Check_File
+    displayName: Check the File
+    steps:
+    - task: PowerShell@2
+      inputs:
+        targetType: 'inline'
+        script: |
+          Write-Host "Checking if the downloaded file exists"
+          $testFile = Get-ChildItem -Path "team10-kubeconfig.yaml" -ErrorAction SilentlyContinue
+          if ($testFile -and $testFile.Name -eq "team10-kubeconfig.yaml") {
+              Write-Host "Test passed - File exists and downloaded successfully"
+          } else {
+              Write-Host "Test failed - File does not exist"
+              
+              Write-Host "Files in current directory:"
+              Get-ChildItem
+          }
+
 
 - stage: BuildComponents
   displayName: Build Components
@@ -91,9 +110,6 @@ stages:
     pool:
       name: Default
     steps:
-    - task: 6d15af64-176c-496d-b583-fd2ae21d4df4@1
-      inputs:
-        repository: self
     - task: PowerShell@2
       displayName: 'Build Backend Docker Image'
       inputs:
@@ -105,9 +121,6 @@ stages:
     pool:
       name: Default
     steps:
-    - task: 6d15af64-176c-496d-b583-fd2ae21d4df4@1
-      inputs:
-        repository: self
     - task: PowerShell@2
       displayName: 'Build Frontend Docker Image'
       inputs:
