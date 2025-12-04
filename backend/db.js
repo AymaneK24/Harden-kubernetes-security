@@ -20,3 +20,5 @@ module.exports = async () => {
         console.log("Could not connect to database.", error);
     }
 };
+
+// a change for fun 1

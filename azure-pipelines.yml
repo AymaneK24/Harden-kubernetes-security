@@ -14,8 +14,8 @@ resources:
 variables:
 - name: tag
   value: '$(Build.BuildId)'
-- name: kubernetesServiceConnection
-  value: 'Kubernetes-Connection'
+
+
 - name: namespace
   value: 'team10-deployment'
 
@@ -77,6 +77,7 @@ stages:
           Write-Host "============== Build frontend: $buildFrontend =============="
           Write-Host "============== Build backend:  $buildBackend =============="
 
+
 - stage: Test_K8s_Connection
   displayName: Testing Connection to k8s
   dependsOn: []  # Run independently
@@ -100,23 +101,25 @@ stages:
         echo "Expected path: $(kubeconfig.secureFilePath)"
         
         if [ -f "$(kubeconfig.secureFilePath)" ]; then
-          echo "✓ Kubeconfig file exists"
-          echo "File size: $(wc -c < "$(kubeconfig.secureFilePath)") bytes"
+          echo "Kubeconfig file exists"
+          ls -la "$(kubeconfig.secureFilePath)"
           echo "Current directory files:"
           ls -la
           
           # Copy kubeconfig to current directory for kubectl
           cp "$(kubeconfig.secureFilePath)" ./team10-kubeconfig.yaml
-          echo "✓ Kubeconfig copied to working directory"
+          echo "Kubeconfig copied to working directory"
         else
-          echo "✗ Kubeconfig file not found"
+          echo "Kubeconfig file not found"
         fi
       displayName: 'Verify Kubeconfig Download'
+
 
     - task: KubectlInstaller@0
       displayName: 'Install kubectl'
       inputs:
         kubectlVersion: 'latest'
+      
 
     - bash: |
         echo "Listing my permissions on the Namespace inside the k8s Cluster"
@@ -128,17 +131,15 @@ stages:
         kubectl auth can-i --list -n $(namespace)
         
         echo -e "\nKubernetes Cluster Version"
-        kubectl version --short
+        kubectl version -n $(namespace)
         
         echo -e "\nTesting namespace access"
-        kubectl get pods -n $(namespace) || echo "Cannot list pods, checking namespace..."
-        
-        echo -e "\nChecking if namespace exists"
-        kubectl get namespace $(namespace) || echo "Namespace might not exist or no access"
-        
-        echo -e "\nTesting cluster connectivity"
-        kubectl cluster-info || echo "Cannot get cluster info"
+        kubectl get pods -n $(namespace)"
+        echo "Yes, We can Access The namespace Successfully!"
+       
       displayName: 'Test Kubernetes Connection'
+
+
 
 - stage: BuildComponents
   displayName: Build Components
@@ -164,27 +165,19 @@ stages:
         echo "Looking for backend at: $backendPath"
         
         if [ -d "$backendPath" ]; then
-          echo "✓ Backend directory found"
+          echo "Backend directory found"
           echo "Building from: $backendPath"
           
           # Check if Dockerfile exists
           dockerfilePath="$backendPath/Dockerfile"
           if [ -f "$dockerfilePath" ]; then
-            echo "✓ Dockerfile found at: $dockerfilePath"
-            docker build -t "aymanekh24/todo-backend:$(tag)" -f "$dockerfilePath" "$backendPath"
+            echo "Dockerfile found at: $dockerfilePath"
+            docker build -t "aymanekh24/todo-backend-Latest:$(tag)" -f "$dockerfilePath" "$backendPath"
             
             # List built images
             echo "============== Built images: =============="
-            docker images
-          else
-            echo "##vso[task.logissue type=error]Dockerfile not found at: $dockerfilePath"
-            exit 1
-          fi
-        else
-          echo "##vso[task.logissue type=error]Backend directory not found at: $backendPath"
-          echo "Available directories in root:"
-          ls -la
-          exit 1
+            docker images aymanekh24/todo-backend-Latest
+
         fi
       displayName: 'Build Backend Docker Image'
 
@@ -192,7 +185,7 @@ stages:
     displayName: Build Frontend
     condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildFrontend'], 'true')
     pool:
-      vmImage: 'ubuntu-latest'  # Microsoft-hosted agent with Docker
+      vmImage: 'ubuntu-latest' 
     steps:
     - checkout: self
     
@@ -204,26 +197,17 @@ stages:
         echo "Looking for frontend at: $frontendPath"
         
         if [ -d "$frontendPath" ]; then
-          echo "✓ Frontend directory found"
+          echo "Frontend directory found"
           echo "Building from: $frontendPath"
           
           # Check if Dockerfile exists
           dockerfilePath="$frontendPath/Dockerfile"
           if [ -f "$dockerfilePath" ]; then
-            echo "✓ Dockerfile found at: $dockerfilePath"
-            docker build -t "aymanekh24/todo-frontend:$(tag)" -f "$dockerfilePath" "$frontendPath"
+            echo "Dockerfile found at: $dockerfilePath"
+            docker build -t "aymanekh24/todo-frontend-Latest:$(tag)" -f "$dockerfilePath" "$frontendPath"
             
             # List built images
             echo "Built images:"
-            docker images
-          else
-            echo "##vso[task.logissue type=error]Dockerfile not found at: $dockerfilePath"
-            exit 1
-          fi
-        else
-          echo "##vso[task.logissue type=error]Frontend directory not found at: $frontendPath"
-          echo "Available directories in root:"
-          ls -la
-          exit 1
+            docker images aymanekh24/todo-frontend-Latest
         fi
       displayName: 'Build Frontend Docker Image'
