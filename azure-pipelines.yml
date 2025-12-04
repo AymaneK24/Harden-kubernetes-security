@@ -21,7 +21,7 @@ variables:
 
 stages:
 - stage: DetectChanges
-  displayName: Detect Changes
+  displayName: Detect Changes in Backend and Frontend
   jobs:
   - job: Detect
     displayName: Detect Changed Components
@@ -77,6 +77,8 @@ stages:
           Write-Host "============== Build frontend: $buildFrontend =============="
           Write-Host "============== Build backend:  $buildBackend =============="
 
+
+
 - stage: Test_K8s_Connection
   displayName: Testing Connection to k8s
   dependsOn: []  # Run independently
@@ -92,6 +94,19 @@ stages:
       inputs:
         secureFile: 'team10-kubeconfig.yaml'
         retryCount: '2'
+        
+    - task: PowerShell@2
+      inputs:
+        targetType: 'inline'
+        script: |
+          Write-Host "Listing my Permession on the Namespace inside the k8s Cluster"
+          
+          kubectl --kubeconfig=team10-kubeconfig.yaml auth can-i --list -n team10-deployment
+          
+          Write-Host "Kubernetes Cluster Version"
+          
+          kubectl --kubeconfig=team10-kubeconfig.yaml version --namespace=team10-deployment
+
     
     - task: PowerShell@2
       displayName: 'Verify Kubeconfig Download'
@@ -99,14 +114,15 @@ stages:
         targetType: 'inline'
         script: |
           Write-Host "Checking if the kubeconfig was downloaded..."
-          
+
           # The secure file is downloaded to a special location
           $kubeconfigPath = "$(kubeconfig.secureFilePath)"
           Write-Host "Expected path: $kubeconfigPath"
           
           if (Test-Path $kubeconfigPath) {
             Write-Host "✓ Kubeconfig file exists"
-            Write-Host "File size: $((Get-Item $kubeconfigPath).Length) bytes"            
+            Write-Host "File size: $((Get-Item $kubeconfigPath).Length) bytes"
+            dir team10-kubeconfig.yaml
           } 
 
 - stage: BuildComponents
