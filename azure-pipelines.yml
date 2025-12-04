@@ -145,6 +145,7 @@ stages:
         fi
       displayName: 'Build Frontend Docker Image'
 
+
   - job: PushBackendImage
     displayName: Push Backend Image
     dependsOn: BuildBackend
@@ -154,12 +155,14 @@ stages:
     steps:
     - checkout: self
     
-    - bash: |
-        echo "============== Tagging Backend Docker Image =============="
-        docker tag aymanekh24/todo-backend:latest aymanekh24/todo-backend:latest
-        
-        echo "============== Pushing Backend Docker Image =============="
-        docker push aymanekh24/todo-backend:latest
+
+    - task: Docker@1
+      inputs:
+        containerregistrytype: 'Container Registry'
+        dockerRegistryEndpoint: 'DockerHub-Connection'
+        command: 'Tag image'
+        arguments: 'aymanekh24/todo-backend:latest aymanekh24/todo-backend:latest'
+  
       displayName: 'Tag and Push Backend Docker Image'
 
 
@@ -171,6 +174,7 @@ stages:
       vmImage: 'ubuntu-latest'
     steps:
     - checkout: self
+    - task: Docker@1
     
     - bash: |
         echo "============== Tagging Frontend Docker Image =============="
