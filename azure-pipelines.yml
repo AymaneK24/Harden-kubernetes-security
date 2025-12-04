@@ -69,7 +69,8 @@ stages:
 
 - stage: BuildComponents
   displayName: Build Components
-  dependsOn: []
+  dependsOn: 
+  - DetectChanges
   condition: succeeded()
   jobs:
   - job: BuildBackend
