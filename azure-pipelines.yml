@@ -26,7 +26,7 @@ stages:
   - job: Detect
     displayName: Detect Changed Components
     pool:
-      name: Default
+      vmImage: 'ubuntu-latest'  # Microsoft-hosted agent
     steps:
     - checkout: self
       fetchDepth: 2  # Fetch at least 2 commits to compare
@@ -77,14 +77,14 @@ stages:
           Write-Host "============== Build frontend: $buildFrontend =============="
           Write-Host "============== Build backend:  $buildBackend =============="
 
-
-
 - stage: Test_K8s_Connection
   displayName: Testing Connection to k8s
   dependsOn: []  # Run independently
   jobs:
   - job: Download_KubeConfig_File
-    displayName: Download KubeConfig
+    displayName: Download and Test KubeConfig
+    pool:
+      vmImage: 'ubuntu-latest'  # Microsoft-hosted agent
     steps:
     - checkout: none  # No need to checkout code for this job
     
@@ -95,39 +95,50 @@ stages:
         secureFile: 'team10-kubeconfig.yaml'
         retryCount: '2'
 
-    - task: PowerShell@2
+    - bash: |
+        echo "Checking if the kubeconfig was downloaded..."
+        echo "Expected path: $(kubeconfig.secureFilePath)"
+        
+        if [ -f "$(kubeconfig.secureFilePath)" ]; then
+          echo "✓ Kubeconfig file exists"
+          echo "File size: $(wc -c < "$(kubeconfig.secureFilePath)") bytes"
+          echo "Current directory files:"
+          ls -la
+          
+          # Copy kubeconfig to current directory for kubectl
+          cp "$(kubeconfig.secureFilePath)" ./team10-kubeconfig.yaml
+          echo "✓ Kubeconfig copied to working directory"
+        else
+          echo "✗ Kubeconfig file not found"
+        fi
       displayName: 'Verify Kubeconfig Download'
+
+    - task: KubectlInstaller@0
+      displayName: 'Install kubectl'
       inputs:
-        targetType: 'inline'
-        script: |
-          Write-Host "Checking if the kubeconfig was downloaded..."
+        kubectlVersion: 'latest'
 
-          # The secure file is downloaded to a special location
-          $kubeconfigPath = "$(kubeconfig.secureFilePath)"
-          Write-Host "Expected path: $kubeconfigPath"
-          
-          if (Test-Path $kubeconfigPath) {
-            Write-Host "✓ Kubeconfig file exists"
-            Write-Host "File size: $((Get-Item $kubeconfigPath).Length) bytes"
-            dir 
-          } 
-
-    - task: PowerShell@2
-      inputs:
-        targetType: 'inline'
-        script: |
-          Write-Host "Listing my Permession on the Namespace inside the k8s Cluster"
-          
-          kubectl --kubeconfig=team10-kubeconfig.yaml auth can-i --list -n team10-deployment
-          
-          Write-Host "Kubernetes Cluster Version"
-          
-          kubectl --kubeconfig=team10-kubeconfig.yaml version --namespace=team10-deployment
-
-    
-
-
-
+    - bash: |
+        echo "Listing my permissions on the Namespace inside the k8s Cluster"
+        
+        # Export KUBECONFIG environment variable
+        export KUBECONFIG=./team10-kubeconfig.yaml
+        
+        # Test connection and list permissions
+        kubectl auth can-i --list -n $(namespace)
+        
+        echo -e "\nKubernetes Cluster Version"
+        kubectl version --short
+        
+        echo -e "\nTesting namespace access"
+        kubectl get pods -n $(namespace) || echo "Cannot list pods, checking namespace..."
+        
+        echo -e "\nChecking if namespace exists"
+        kubectl get namespace $(namespace) || echo "Namespace might not exist or no access"
+        
+        echo -e "\nTesting cluster connectivity"
+        kubectl cluster-info || echo "Cannot get cluster info"
+      displayName: 'Test Kubernetes Connection'
 
 - stage: BuildComponents
   displayName: Build Components
@@ -139,82 +150,80 @@ stages:
     displayName: Build Backend
     condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildBackend'], 'true')
     pool:
-      name: Default
+      vmImage: 'ubuntu-latest'  # Microsoft-hosted agent with Docker
     steps:
     - checkout: self
     
-    - task: PowerShell@2
-      displayName: 'Build Backend Docker Image'
-      inputs:
-        targetType: inline
-        script: |
-          Write-Host "============== Building Backend Docker Image =============="
-          Write-Host "============== Docker version: =============="
-          docker --version
+    - bash: |
+        echo "============== Building Backend Docker Image =============="
+        echo "============== Docker version: =============="
+        docker --version
+        
+        # Build backend Docker image
+        backendPath="./backend"
+        echo "Looking for backend at: $backendPath"
+        
+        if [ -d "$backendPath" ]; then
+          echo "✓ Backend directory found"
+          echo "Building from: $backendPath"
           
-          # Build backend Docker image
-          $backendPath = Join-Path $env:BUILD_SOURCESDIRECTORY "backend"
-          Write-Host "Looking for backend at: $backendPath"
-          
-          if (Test-Path $backendPath) {
-            Write-Host "✓ Backend directory found"
-            Write-Host "Building from: $backendPath"
+          # Check if Dockerfile exists
+          dockerfilePath="$backendPath/Dockerfile"
+          if [ -f "$dockerfilePath" ]; then
+            echo "✓ Dockerfile found at: $dockerfilePath"
+            docker build -t "aymanekh24/todo-backend:$(tag)" -f "$dockerfilePath" "$backendPath"
             
-            # Check if Dockerfile exists
-            $dockerfilePath = Join-Path $backendPath "Dockerfile"
-            if (Test-Path $dockerfilePath) {
-              Write-Host "✓ Dockerfile found at: $dockerfilePath"
-              docker build -t "aymanekh24/todo-backend:$(tag)" -f "$dockerfilePath" "$backendPath"
-              
-              # List built images
-              Write-Host "============== Built images: =============="
-              docker images
-            } else {
-              Write-Error "Dockerfile not found at: $dockerfilePath"
-            }
-          } else {
-            Write-Error "Backend directory not found at: $backendPath"
-            Write-Host "Available directories in root:"
-            Get-ChildItem $env:BUILD_SOURCESDIRECTORY -Directory | Select-Object Name
-          }
-  
+            # List built images
+            echo "============== Built images: =============="
+            docker images
+          else
+            echo "##vso[task.logissue type=error]Dockerfile not found at: $dockerfilePath"
+            exit 1
+          fi
+        else
+          echo "##vso[task.logissue type=error]Backend directory not found at: $backendPath"
+          echo "Available directories in root:"
+          ls -la
+          exit 1
+        fi
+      displayName: 'Build Backend Docker Image'
+
   - job: BuildFrontend
     displayName: Build Frontend
     condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildFrontend'], 'true')
     pool:
-      name: Default
+      vmImage: 'ubuntu-latest'  # Microsoft-hosted agent with Docker
     steps:
     - checkout: self
     
-    - task: PowerShell@2
-      displayName: 'Build Frontend Docker Image'
-      inputs:
-        targetType: inline
-        script: |
-          Write-Host "============== Building Frontend Docker Image =============="
+    - bash: |
+        echo "============== Building Frontend Docker Image =============="
+        
+        # Build frontend Docker image
+        frontendPath="./frontend"
+        echo "Looking for frontend at: $frontendPath"
+        
+        if [ -d "$frontendPath" ]; then
+          echo "✓ Frontend directory found"
+          echo "Building from: $frontendPath"
           
-          # Build frontend Docker image
-          $frontendPath = Join-Path $env:BUILD_SOURCESDIRECTORY "frontend"
-          Write-Host "Looking for frontend at: $frontendPath"
-          
-          if (Test-Path $frontendPath) {
-            Write-Host "✓ Frontend directory found"
-            Write-Host "Building from: $frontendPath"
+          # Check if Dockerfile exists
+          dockerfilePath="$frontendPath/Dockerfile"
+          if [ -f "$dockerfilePath" ]; then
+            echo "✓ Dockerfile found at: $dockerfilePath"
+            docker build -t "aymanekh24/todo-frontend:$(tag)" -f "$dockerfilePath" "$frontendPath"
             
-            # Check if Dockerfile exists
-            $dockerfilePath = Join-Path $frontendPath "Dockerfile"
-            if (Test-Path $dockerfilePath) {
-              Write-Host "✓ Dockerfile found at: $dockerfilePath"
-              docker build -t "aymanekh24/todo-frontend:$(tag)" -f "$dockerfilePath" "$frontendPath"
-              
-              # List built images
-              Write-Host "Built images:"
-              docker images
-            } else {
-              Write-Error "Dockerfile not found at: $dockerfilePath"
-            }
-          } else {
-            Write-Error "Frontend directory not found at: $frontendPath"
-            Write-Host "Available directories in root:"
-            Get-ChildItem $env:BUILD_SOURCESDIRECTORY -Directory | Select-Object Name
-          }
+            # List built images
+            echo "Built images:"
+            docker images
+          else
+            echo "##vso[task.logissue type=error]Dockerfile not found at: $dockerfilePath"
+            exit 1
+          fi
+        else
+          echo "##vso[task.logissue type=error]Frontend directory not found at: $frontendPath"
+          echo "Available directories in root:"
+          ls -la
+          exit 1
+        fi
+      displayName: 'Build Frontend Docker Image'
