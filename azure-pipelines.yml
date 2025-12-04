@@ -29,11 +29,8 @@ stages:
         retryCount: '2'
 
     - task: PowerShell@2
-      displayName: 'Listing My Permissions'
+      displayName: 'Listing files'
       inputs:
         targetType: 'inline'
         script: |
-          $WarningPreference = 'SilentlyContinue'
-          
-          $kubeconfigPath = "$(kubeconfig.secureFilePath)"
-          kubectl --kubeconfig="$kubeconfigPath" auth can-i --list -n $(namespace)
+          dir
