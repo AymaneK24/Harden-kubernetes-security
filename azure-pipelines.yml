@@ -34,3 +34,4 @@ stages:
         targetType: 'inline'
         script: |
           dir "$(System.DefaultWorkingDirectory)"
+        pwsh: true
