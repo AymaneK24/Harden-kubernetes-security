@@ -145,7 +145,40 @@ stages:
         fi
       displayName: 'Build Frontend Docker Image'
 
+  - job: PushBackendImage
+    displayName: Push Backend Image
+    dependsOn: BuildBackend
+    condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildBackend'], 'true')
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps:
+    - checkout: self
+    
+    - bash: |
+        echo "============== Tagging Backend Docker Image =============="
+        docker tag aymanekh24/todo-backend:latest aymanekh24/todo-backend:latest
+        
+        echo "============== Pushing Backend Docker Image =============="
+        docker push aymanekh24/todo-backend:latest
+      displayName: 'Tag and Push Backend Docker Image'
 
+
+  - job: PushFrontendImage
+    displayName: Push Frontend Image
+    dependsOn: BuildFrontend
+    condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildFrontend'], 'true')
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps:
+    - checkout: self
+    
+    - bash: |
+        echo "============== Tagging Frontend Docker Image =============="
+        docker tag aymanekh24/todo-frontend:latest aymanekh24/todo-frontend:latest
+        
+        echo "============== Pushing Frontend Docker Image =============="
+        docker push aymanekh24/todo-frontend:latest
+      displayName: 'Tag and Push Frontend Docker Image'
 
 
 
