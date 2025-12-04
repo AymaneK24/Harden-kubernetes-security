@@ -13,7 +13,7 @@ variables:
   namespace: 'team10-deployment'
 
 stages:
-- stage: Testing_Kubernetes_Connection
+- stage: Test_k8s_connection
   displayName: 'Test Kubernetes Connection'
   jobs:
   - job: TestConnection
@@ -27,11 +27,17 @@ stages:
       inputs:
         secureFile: 'team10-kubeconfig.yaml'
         retryCount: '2'
+    
+    - task: CmdLine@2
+      displayName: with CMD
+      inputs:
+        script: 'dir'
+
 
     - task: PowerShell@2
       displayName: 'Listing files'
       inputs:
         targetType: 'inline'
         script: |
-          Get-Location
-          dir
+          dir "$(System.DefaultWorkingDirectory)"
+        pwsh: true  # Use PowerShell Core instead of Windows PowerShell
