@@ -94,20 +94,7 @@ stages:
       inputs:
         secureFile: 'team10-kubeconfig.yaml'
         retryCount: '2'
-        
-    - task: PowerShell@2
-      inputs:
-        targetType: 'inline'
-        script: |
-          Write-Host "Listing my Permession on the Namespace inside the k8s Cluster"
-          
-          kubectl --kubeconfig=team10-kubeconfig.yaml auth can-i --list -n team10-deployment
-          
-          Write-Host "Kubernetes Cluster Version"
-          
-          kubectl --kubeconfig=team10-kubeconfig.yaml version --namespace=team10-deployment
 
-    
     - task: PowerShell@2
       displayName: 'Verify Kubeconfig Download'
       inputs:
@@ -122,8 +109,25 @@ stages:
           if (Test-Path $kubeconfigPath) {
             Write-Host "✓ Kubeconfig file exists"
             Write-Host "File size: $((Get-Item $kubeconfigPath).Length) bytes"
-            dir team10-kubeconfig.yaml
+            dir 
           } 
+
+    - task: PowerShell@2
+      inputs:
+        targetType: 'inline'
+        script: |
+          Write-Host "Listing my Permession on the Namespace inside the k8s Cluster"
+          
+          kubectl --kubeconfig=team10-kubeconfig.yaml auth can-i --list -n team10-deployment
+          
+          Write-Host "Kubernetes Cluster Version"
+          
+          kubectl --kubeconfig=team10-kubeconfig.yaml version --namespace=team10-deployment
+
+    
+
+
+
 
 - stage: BuildComponents
   displayName: Build Components
