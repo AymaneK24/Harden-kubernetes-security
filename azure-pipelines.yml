@@ -20,13 +20,14 @@ variables:
   value: 'team10-deployment'
 
 stages:
+
 - stage: DetectChanges
   displayName: Detect Changes in Backend and Frontend
   jobs:
   - job: Detect
     displayName: Detect Changed Components
     pool:
-      vmImage: 'ubuntu-latest'  # Microsoft-hosted agent
+      vmImage: 'ubuntu-latest'
     steps:
     - checkout: self
       fetchDepth: 2  # Fetch at least 2 commits to compare
@@ -42,40 +43,25 @@ stages:
           $buildFrontend = "false"
           $buildBackend = "false"
           
-          # Check if this is the first commit
-          $commitCount = git rev-list --count HEAD
+          # Method 1: Get files changed in the last commit
+          Write-Host "=== Method 1: Using git show ==="
+          $changedFiles = git show --name-only --pretty=format: HEAD
           
-          if ([int]$commitCount -gt 1) {
-            # Get changed files between current and previous commit
-            $changedFiles = git diff --name-only HEAD HEAD~1
-            Write-Host "Changed files between HEAD and HEAD~1:"
-            $changedFiles | ForEach-Object { Write-Host "  $_" }
-            
-            foreach ($file in $changedFiles) {
-              if ($file -like "frontend/*") {
+          Write-Host "Files changed in the last commit:"
+          if ($changedFiles) {
+            # Filter out empty lines and commit hash line
+            $fileList = $changedFiles -split "`n" | Where-Object { $_ -and $_ -notmatch "^[a-f0-9]+$" }
+            $fileList | ForEach-Object { 
+              Write-Host "  $_"
+              
+              if ($_ -like "frontend/*") {
                 $buildFrontend = "true"
               }
-              if ($file -like "backend/*") {
+              if ($_ -like "backend/*") {
                 $buildBackend = "true"
               }
             }
-          } else {
-            # First commit - build everything
-            Write-Host "First commit detected, building both frontend and backend"
-            $buildFrontend = "true"
-            $buildBackend = "true"
-            
-            # List all files in the repository
-            Write-Host "All files in repository:"
-            Get-ChildItem -Recurse -File | ForEach-Object { Write-Host "  $($_.FullName)" }
           }
-          
-          # Set output variables
-          Write-Host "##vso[task.setvariable variable=buildFrontend;isOutput=true]$buildFrontend"
-          Write-Host "##vso[task.setvariable variable=buildBackend;isOutput=true]$buildBackend"
-          
-          Write-Host "============== Build frontend: $buildFrontend =============="
-          Write-Host "============== Build backend:  $buildBackend =============="
 
 
 - stage: Test_K8s_Connection
