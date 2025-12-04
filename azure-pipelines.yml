@@ -33,9 +33,7 @@ stages:
       inputs:
         targetType: 'inline'
         script: |
-          # Get the downloaded file path
+          $WarningPreference = 'SilentlyContinue'
+          
           $kubeconfigPath = "$(kubeconfig.secureFilePath)"
-          Write-Host "##[section]Kubeconfig path: $kubeconfigPath"
-          Write-Host "##[section]Checking permissions for namespace: $(namespace)"
-
-          kubectl --kubeconfig=$kubeconfigPath auth can-i --list -n $(namespace)
+          kubectl --kubeconfig="$kubeconfigPath" auth can-i --list -n $(namespace)
