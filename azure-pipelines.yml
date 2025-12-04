@@ -38,18 +38,4 @@ stages:
           Write-Host "##[section]Kubeconfig path: $kubeconfigPath"
           Write-Host "##[section]Checking permissions for namespace: $(namespace)"
 
-          # Check if file exists
-          if (Test-Path $kubeconfigPath) {
-            Write-Host "##[section]File exists, checking permissions..."
-
-            # ACTUALLY RUN THE KUBECTL COMMAND
-            kubectl --kubeconfig=$kubeconfigPath auth can-i --list -n $(namespace)
-
-            # Also test basic connectivity
-            Write-Host "`n##[section]Testing cluster connectivity..."
-            kubectl --kubeconfig=$kubeconfigPath cluster-info
-          } else {
-            Write-Host "##[error]Kubeconfig file not found at: $kubeconfigPath"
-            Write-Host "##[error]Listing contents of Agent.TempDirectory:"
-            Get-ChildItem -Path "$(Agent.TempDirectory)"
-          }
+          kubectl --kubeconfig=$kubeconfigPath auth can-i --list -n $(namespace)
