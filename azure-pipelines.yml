@@ -84,15 +84,17 @@ stages:
         command: 'Build an image'
         dockerFile: './backend/Dockerfile'
         imageName: 'aymanekh24/todo-backend:$(tag)'
-        includeLatestTag: true
+        includeLatestTag: true 
 
     - task: Docker@1
       inputs:
         containerregistrytype: 'Container Registry'
         dockerRegistryEndpoint: 'DockerHub-Connection'
-        command: 'Tag image'
-        arguments: 'latest'
-        imageName: 'aymanekh24/todo-backend'
+        command: 'Push an image'
+        imageName: 'aymanekh24/todo-backend:$(tag)'
+        
+
+    
 
 
     - bash: |
