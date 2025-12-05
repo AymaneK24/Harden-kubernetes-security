@@ -98,7 +98,7 @@ stages:
   
   - job: BuildFrontend
     displayName: Build Frontend
-    condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildFrontend'], 'true')
+    condition: eq(stageDependencies.DetectChanges_Code.Detect.outputs['detectChanges.buildFrontend'], 'true')
     pool:
       vmImage: 'ubuntu-latest'
     steps:
