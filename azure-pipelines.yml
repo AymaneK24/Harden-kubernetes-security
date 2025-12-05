@@ -30,7 +30,9 @@ stages:
       fetchDepth: 2
 
     - bash: |
+        ls
         echo "Detecting changed files..."
+        
         
         BUILD_FRONTEND="false"
         BUILD_BACKEND="false"
@@ -75,8 +77,26 @@ stages:
     steps:
     - checkout: self
     
+    - task: Docker@1
+      inputs:
+        containerregistrytype: 'Container Registry'
+        dockerRegistryEndpoint: 'DockerHub-Connection'
+        command: 'Build an image'
+        dockerFile: './backend/Dockerfile'
+        imageName: 'aymanekh24/todo-backend:$(tag)'
+        includeLatestTag: true
+
+    - task: Docker@1
+      inputs:
+        containerregistrytype: 'Container Registry'
+        dockerRegistryEndpoint: 'DockerHub-Connection'
+        command: 'Tag image'
+        arguments: 'latest'
+        imageName: 'aymanekh24/todo-backend'
+
+
     - bash: |
-        echo "============== Building Backend Docker Image =============="
+        echo "=======up is good ?? ======= Building Backend Docker Image =============="
         echo "============== Docker version: =============="
         docker --version
         
@@ -161,7 +181,8 @@ stages:
 
 - stage: Test_K8s_Connection
   displayName: Testing Connection to k8s
-  dependsOn: []  # Run independently
+  dependsOn: 
+    - BuildComponents
   jobs:
   - job: Download_KubeConfig_File
     displayName: Download and Test KubeConfig
