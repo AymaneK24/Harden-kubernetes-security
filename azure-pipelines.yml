@@ -103,6 +103,9 @@ stages:
             # List built images
             echo "============== Built images: =============="
             docker images aymanekh24/todo-backend
+            
+            # Set output variable
+            echo "##vso[task.setvariable variable=backendBuilt;isOutput=true]true"
           else
             echo "##vso[task.logissue type=error]Dockerfile not found at: $dockerfilePath"
             exit 1
@@ -111,6 +114,7 @@ stages:
           echo "##vso[task.logissue type=error]Backend directory not found at: $backendPath"
           exit 1
         fi
+      name: buildBackendStep
       displayName: 'Build Backend Docker Image'
 
   - job: BuildFrontend
@@ -147,6 +151,9 @@ stages:
             # List built images
             echo "Built images:"
             docker images aymanekh24/todo-frontend
+            
+            # Set output variable
+            echo "##vso[task.setvariable variable=frontendBuilt;isOutput=true]true"
           else
             echo "##vso[task.logissue type=error]Dockerfile not found at: $dockerfilePath"
             exit 1
@@ -155,6 +162,7 @@ stages:
           echo "##vso[task.logissue type=error]Frontend directory not found at: $frontendPath"
           exit 1
         fi
+      name: buildFrontendStep
       displayName: 'Build Frontend Docker Image'
 
 - stage: PushBuildComponents
@@ -164,7 +172,7 @@ stages:
   jobs:
     - job: DummyJob
       displayName: Dummy Job for Stage Dependency
-      condition: always()  # This ensures the stage always has at least one job
+      condition: always()
       pool:
         vmImage: 'ubuntu-latest'
       steps:
@@ -173,8 +181,8 @@ stages:
           echo "Actual push jobs will run conditionally based on changes"
 
     - job: PushBackendImage
-      condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildBackend'], 'true')
       displayName: Pushing Backend Image
+      condition: and(succeeded(), eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildBackend'], 'true'))
       pool:
         vmImage: 'ubuntu-latest'
       steps:
@@ -195,8 +203,8 @@ stages:
               latest
 
     - job: PushFrontendImage
-      condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildFrontend'], 'true')
       displayName: Pushing Frontend Image
+      condition: and(succeeded(), eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildFrontend'], 'true'))
       pool:
         vmImage: 'ubuntu-latest'
       steps:
