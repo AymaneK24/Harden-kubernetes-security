@@ -13,12 +13,12 @@ resources:
 
 variables:
 - name: tag
-  value: '$(Build.BuildId)'
+  value: 'latest'
 - name: namespace
   value: 'team10-deployment'
 
 stages:
-- stage: DetectChanges
+- stage: DetectChanges_Code
   displayName: Detect Changes in Backend and Frontend
   jobs:
   - job: Detect
@@ -63,15 +63,15 @@ stages:
       name: detectChanges
       displayName: 'Detect Changes'
 
-- stage: BuildComponents
+- stage: Build_and_push
   displayName: Build Components
   dependsOn: 
-  - DetectChanges
+  - DetectChanges_Code
   condition: succeeded()
   jobs:
   - job: BuildBackend
     displayName: Build Backend
-    condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildBackend'], 'true')
+    condition: eq(stageDependencies.DetectChanges_Code.Detect.outputs['detectChanges.buildBackend'], 'true')
     pool:
       vmImage: 'ubuntu-latest'
     steps:
@@ -94,41 +94,7 @@ stages:
         imageName: 'aymanekh24/todo-backend:$(tag)'
         
 
-    
-
-
-    - bash: |
-        echo "=======up is good ?? ======= Building Backend Docker Image =============="
-        echo "============== Docker version: =============="
-        docker --version
-        
-        # Build backend Docker image
-        backendPath="./backend"
-        echo "Looking for backend at: $backendPath"
-        
-        if [ -d "$backendPath" ]; then
-          echo "Backend directory found"
-          echo "Building from: $backendPath"
-          
-          # Check if Dockerfile exists
-          dockerfilePath="$backendPath/Dockerfile"
-          if [ -f "$dockerfilePath" ]; then
-            echo "Dockerfile found at: $dockerfilePath"
-            docker build -t "aymanekh24/todo-backend-latest:$(tag)" -f "$dockerfilePath" "$backendPath"
-            
-            # List built images
-            echo "============== Built images: =============="
-            docker images aymanekh24/todo-backend-latest
-          else
-            echo "##vso[task.logissue type=error]Dockerfile not found at: $dockerfilePath"
-            exit 1
-          fi
-        else
-          echo "##vso[task.logissue type=error]Backend directory not found at: $backendPath"
-          exit 1
-        fi
-      displayName: 'Build Backend Docker Image'
-
+  
   - job: BuildFrontend
     displayName: Build Frontend
     condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildFrontend'], 'true')
@@ -137,45 +103,21 @@ stages:
     steps:
     - checkout: self
     
-    - bash: |
-        echo "============== Building Frontend Docker Image =============="
-        
-        # Build frontend Docker image
-        frontendPath="./frontend"
-        echo "Looking for frontend at: $frontendPath"
-        
-        if [ -d "$frontendPath" ]; then
-          echo "Frontend directory found"
-          echo "Building from: $frontendPath"
-          
-          # Check if Dockerfile exists
-          dockerfilePath="$frontendPath/Dockerfile"
-          if [ -f "$dockerfilePath" ]; then
-            echo "Dockerfile found at: $dockerfilePath"
-            docker build -t "aymanekh24/todo-frontend-latest:$(tag)" -f "$dockerfilePath" "$frontendPath"
-            
-            # List built images
-            echo "Built images:"
-            docker images aymanekh24/todo-frontend-latest
-          else
-            echo "##vso[task.logissue type=error]Dockerfile not found at: $dockerfilePath"
-            exit 1
-          fi
-        else
-          echo "##vso[task.logissue type=error]Frontend directory not found at: $frontendPath"
-          exit 1
-        fi
-      displayName: 'Build Frontend Docker Image'
+    - task: Docker@1
+      inputs:
+        containerregistrytype: 'Container Registry'
+        dockerRegistryEndpoint: 'DockerHub-Connection'
+        command: 'Build an image'
+        dockerFile: './frontend/Dockerfile'
+        imageName: 'aymanekh24/todo-frontend:$(tag)'
+        includeLatestTag: true 
 
-
-
-
-
-
-
-
-
-
+    - task: Docker@1
+      inputs:
+        containerregistrytype: 'Container Registry'
+        dockerRegistryEndpoint: 'DockerHub-Connection'
+        command: 'Push an image'
+        imageName: 'aymanekh24/todo-frontend:$(tag)'
 
 
 
@@ -184,7 +126,7 @@ stages:
 - stage: Test_K8s_Connection
   displayName: Testing Connection to k8s
   dependsOn: 
-    - BuildComponents
+    - Build_and_push
   jobs:
   - job: Download_KubeConfig_File
     displayName: Download and Test KubeConfig
@@ -217,11 +159,6 @@ stages:
           echo "Kubeconfig file not found"
         fi
       displayName: 'Verify Kubeconfig Download'
-
-    - task: KubectlInstaller@0
-      displayName: 'Install kubectl'
-      inputs:
-        kubectlVersion: 'latest'
 
     - bash: |
         echo "Listing my permissions on the Namespace inside the k8s Cluster"
