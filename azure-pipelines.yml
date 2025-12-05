@@ -115,16 +115,42 @@ stages:
         dockerRegistryEndpoint: 'DockerHub-Connection'
         command: 'login'
     
-    - task: Docker@1
-      inputs:
-        containerregistrytype: 'Container Registry'
-        dockerRegistryEndpoint: 'DockerHub-Connection'
-        command: 'Build an image'
-        dockerFile: './frontend/Dockerfile'
-        imageName: 'aymanekh24/todo-frontend:$(tag)'
-        includeLatestTag: true
-        buildContext: './frontend'
-        arguments: '--build-arg REACT_APP_BACKEND_URL=$(REACT_APP_BACKEND_URL)'
+    - bash: |
+        echo "============== Building Frontend Docker Image =============="
+        echo "Building with REACT_APP_BACKEND_URL: $(REACT_APP_BACKEND_URL)"
+        
+        # Build frontend Docker image with build argument
+        frontendPath="./frontend"
+        
+        if [ -d "$frontendPath" ]; then
+          echo "Frontend directory found"
+          
+          # Check if Dockerfile exists
+          dockerfilePath="$frontendPath/Dockerfile"
+          if [ -f "$dockerfilePath" ]; then
+            echo "Building Docker image..."
+            
+            # Build with build argument
+            docker build \
+              --build-arg REACT_APP_BACKEND_URL="$(REACT_APP_BACKEND_URL)" -t "aymanekh24/todo-frontend:$(tag)" -t "aymanekh24/todo-frontend:latest" -f "$dockerfilePath" "$frontendPath"
+            
+            # List built images
+            echo "============== Built images: =============="
+            docker images | grep aymanekh24/todo-frontend
+            
+            # Set output variable
+            echo "##vso[task.setvariable variable=frontendBuilt;isOutput=true]true"
+          else
+            echo "##vso[task.logissue type=error]Dockerfile not found at: $dockerfilePath"
+            exit 1
+          fi
+        else
+          echo "##vso[task.logissue type=error]Frontend directory not found at: $frontendPath"
+          exit 1
+        fi
+      name: buildFrontendStep
+      displayName: 'Build Frontend Docker Image'
+    
 
     - task: Docker@1
       inputs:
