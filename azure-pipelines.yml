@@ -103,18 +103,28 @@ stages:
       vmImage: 'ubuntu-latest'
     steps:
     - checkout: self
+
+    - task: Docker@2
+      inputs:
+        containerRegistry: 'DockerHub-Connection'
+        repository: 'aymanekh24/todo-frontend'
+        command: 'build'
+        Dockerfile: './frontend/Dockerfile'
+        buildContext: './frontend'
+        tags: '$(tag)'
+        arguments: '--build-arg REACT_APP_BACKEND_URL=$(REACT_APP_BACKEND_URL)'
     
     - task: Docker@1
       inputs:
         containerregistrytype: 'Container Registry'
-        addBaseImageData: false
         dockerRegistryEndpoint: 'DockerHub-Connection'
         command: 'Build an image'
         dockerFile: './frontend/Dockerfile'
-        arguments: 'REACT_APP_BACKEND_URL=$(REACT_APP_BACKEND_URL)'
         imageName: 'aymanekh24/todo-frontend:$(tag)'
         includeLatestTag: true
-
+        buildContext: './frontend'
+        arguments: '--build-arg REACT_APP_BACKEND_URL=$(REACT_APP_BACKEND_URL)'
+        
     - task: Docker@1
       inputs:
         containerregistrytype: 'Container Registry'
