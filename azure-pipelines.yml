@@ -83,14 +83,31 @@ stages:
         containerregistrytype: 'Container Registry'
         dockerRegistryEndpoint: 'DockerHub-Connection'
         command: 'login'
-    - task: Docker@1
-      inputs:
-        containerregistrytype: 'Container Registry'
-        dockerRegistryEndpoint: 'DockerHub-Connection'
-        command: 'Build an image'
-        dockerFile: './backend/Dockerfile'
-        imageName: 'aymanekh24/todo-backend:$(tag)'
-        includeLatestTag: true 
+    
+    - bash: |
+        echo "============== Building backend Docker Image =============="
+        
+        # Go to backend directory
+        cd ./backend
+        
+        # Show file contents
+        
+        # List files to verify
+        echo "=== Files in backend directory ==="
+        ls -la
+        
+        # Build Docker image
+        docker build -t "aymanekh24/todo-backend:$(tag)" -t "aymanekh24/todo-backend:latest" .
+        
+        # Verify image was built
+        echo "=== Built images ==="
+        docker images aymanekh24/todo-backend:latest
+        
+      
+        # Go back to root
+        cd ..
+      name: buildBackendStep
+      displayName: 'Build Backend Docker Image'  
 
     - task: Docker@1
       inputs:
@@ -138,17 +155,12 @@ stages:
         
         # Verify image was built
         echo "=== Built images ==="
-        docker images |  aymanekh24/todo-frontend
-        
-        # Set output variable
-        echo "##vso[task.setvariable variable=frontendBuilt;isOutput=true]true"
-        
-        # Go back to root
+        docker images  aymanekh24/todo-frontend:latest
+        #back to root
         cd ..
       name: buildFrontendStep
       displayName: 'Build Frontend Docker Image'  
       
-
     - task: Docker@1
       inputs:
         containerregistrytype: 'Container Registry'
