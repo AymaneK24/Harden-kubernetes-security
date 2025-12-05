@@ -75,6 +75,12 @@ stages:
     steps:
     - checkout: self
     
+    - task: Docker@2
+      displayName: 'Login to Docker Hub'
+      inputs:
+        command: login
+        containerRegistry: 'DockerHub-Connection'
+    
     - bash: |
         echo "============== Building Backend Docker Image =============="
         echo "============== Docker version: =============="
@@ -92,11 +98,11 @@ stages:
           dockerfilePath="$backendPath/Dockerfile"
           if [ -f "$dockerfilePath" ]; then
             echo "Dockerfile found at: $dockerfilePath"
-            docker build -t "aymanekh24/todo-backend:latest" -f "$dockerfilePath" "$backendPath"
+            docker build -t "aymanekh24/todo-backend:$(tag)" -t "aymanekh24/todo-backend:latest" -f "$dockerfilePath" "$backendPath"
             
             # List built images
             echo "============== Built images: =============="
-            docker images aymanekh24/todo-backend:latest
+            docker images aymanekh24/todo-backend
           else
             echo "##vso[task.logissue type=error]Dockerfile not found at: $dockerfilePath"
             exit 1
@@ -115,6 +121,12 @@ stages:
     steps:
     - checkout: self
     
+    - task: Docker@2
+      displayName: 'Login to Docker Hub'
+      inputs:
+        command: login
+        containerRegistry: 'DockerHub-Connection'
+    
     - bash: |
         echo "============== Building Frontend Docker Image =============="
         
@@ -130,11 +142,11 @@ stages:
           dockerfilePath="$frontendPath/Dockerfile"
           if [ -f "$dockerfilePath" ]; then
             echo "Dockerfile found at: $dockerfilePath"
-            docker build -t "aymanekh24/todo-frontend:latest" -f "$dockerfilePath" "$frontendPath"
+            docker build -t "aymanekh24/todo-frontend:$(tag)" -t "aymanekh24/todo-frontend:latest" -f "$dockerfilePath" "$frontendPath"
             
             # List built images
             echo "Built images:"
-            docker images aymanekh24/todo-frontend:latest
+            docker images aymanekh24/todo-frontend
           else
             echo "##vso[task.logissue type=error]Dockerfile not found at: $dockerfilePath"
             exit 1
@@ -145,53 +157,69 @@ stages:
         fi
       displayName: 'Build Frontend Docker Image'
 
+- stage: PushBuildComponents
+  displayName: Pushing Images to Docker Hub
+  dependsOn:
+  - BuildComponents
+  jobs:
+    - job: DummyJob
+      displayName: Dummy Job for Stage Dependency
+      condition: always()  # This ensures the stage always has at least one job
+      pool:
+        vmImage: 'ubuntu-latest'
+      steps:
+      - bash: |
+          echo "This is a dummy job to satisfy stage dependency requirements"
+          echo "Actual push jobs will run conditionally based on changes"
 
-  - job: PushBackendImage
-    displayName: Push Backend Image
-    dependsOn: BuildBackend
-    condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildBackend'], 'true')
-    pool:
-      vmImage: 'ubuntu-latest'
-    steps:
-    - checkout: self
-    
-
-    - task: Docker@1
-      inputs:
-        containerregistrytype: 'Container Registry'
-        dockerRegistryEndpoint: 'DockerHub-Connection'
-        command: 'Tag image'
-        arguments: 'aymanekh24/todo-backend:latest aymanekh24/todo-backend:latest'
-  
-      displayName: 'Tag and Push Backend Docker Image'
-
-
-  - job: PushFrontendImage
-    displayName: Push Frontend Image
-    dependsOn: BuildFrontend
-    condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildFrontend'], 'true')
-    pool:
-      vmImage: 'ubuntu-latest'
-    steps:
-    - checkout: self
-    - task: Docker@1
-    
-    - bash: |
-        echo "============== Tagging Frontend Docker Image =============="
-        docker tag aymanekh24/todo-frontend:latest aymanekh24/todo-frontend:latest
+    - job: PushBackendImage
+      condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildBackend'], 'true')
+      displayName: Pushing Backend Image
+      pool:
+        vmImage: 'ubuntu-latest'
+      steps:
+        - task: Docker@2
+          displayName: 'Login to Docker Hub'
+          inputs:
+            command: login
+            containerRegistry: 'DockerHub-Connection'
         
-        echo "============== Pushing Frontend Docker Image =============="
-        docker push aymanekh24/todo-frontend:latest
-      displayName: 'Tag and Push Frontend Docker Image'
+        - task: Docker@2
+          displayName: 'Push Backend Image'
+          inputs:
+            command: push
+            containerRegistry: 'DockerHub-Connection'
+            repository: 'aymanekh24/todo-backend'
+            tags: |
+              $(tag)
+              latest
 
-
-
-
+    - job: PushFrontendImage
+      condition: eq(stageDependencies.DetectChanges.Detect.outputs['detectChanges.buildFrontend'], 'true')
+      displayName: Pushing Frontend Image
+      pool:
+        vmImage: 'ubuntu-latest'
+      steps:
+        - task: Docker@2
+          displayName: 'Login to Docker Hub'
+          inputs:
+            command: login
+            containerRegistry: 'DockerHub-Connection'
+        
+        - task: Docker@2
+          displayName: 'Push Frontend Image'
+          inputs:
+            command: push
+            containerRegistry: 'DockerHub-Connection'
+            repository: 'aymanekh24/todo-frontend'
+            tags: |
+              $(tag)
+              latest
 
 - stage: Test_K8s_Connection
   displayName: Testing Connection to k8s
   dependsOn: 
-    - BuildComponents  
+    - PushBuildComponents  
   condition: always()
   jobs:
   - job: Download_KubeConfig_File
