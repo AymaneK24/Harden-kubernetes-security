@@ -16,6 +16,7 @@ variables:
   value: 'latest'
 - name: namespace
   value: 'team10-deployment'
+- group: FRONTEND_VAR_GROUPE
 
 stages:
 - stage: DetectChanges_Code
@@ -106,11 +107,13 @@ stages:
     - task: Docker@1
       inputs:
         containerregistrytype: 'Container Registry'
+        addBaseImageData: false
         dockerRegistryEndpoint: 'DockerHub-Connection'
         command: 'Build an image'
         dockerFile: './frontend/Dockerfile'
+        arguments: 'REACT_APP_BACKEND_URL=$(REACT_APP_BACKEND_URL)'
         imageName: 'aymanekh24/todo-frontend:$(tag)'
-        includeLatestTag: true 
+        includeLatestTag: true
 
     - task: Docker@1
       inputs:
