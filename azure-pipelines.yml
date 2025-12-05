@@ -99,7 +99,6 @@ stages:
         command: 'Push an image'
         imageName: 'aymanekh24/todo-backend:$(tag)'
         
-
   
   - job: Build_and_Push_Frontend
     displayName: Build Frontend
@@ -119,38 +118,36 @@ stages:
         echo "============== Building Frontend Docker Image =============="
         echo "Building with REACT_APP_BACKEND_URL: $(REACT_APP_BACKEND_URL)"
         
-        # Build frontend Docker image with build argument
-        frontendPath="./frontend"
+        # Go to frontend directory
+        cd ./frontend
         
-        if [ -d "$frontendPath" ]; then
-          echo "Frontend directory found"
-          
-          # Check if Dockerfile exists
-          dockerfilePath="$frontendPath/Dockerfile"
-          if [ -f "$dockerfilePath" ]; then
-            echo "Building Docker image..."
-            
-            # Build with build argument
-            docker build \
-              --build-arg REACT_APP_BACKEND_URL="$(REACT_APP_BACKEND_URL)" -t "aymanekh24/todo-frontend:$(tag)" -t "aymanekh24/todo-frontend:latest" -f "$dockerfilePath" "$frontendPath"
-            
-            # List built images
-            echo "============== Built images: =============="
-            docker images | grep aymanekh24/todo-frontend
-            
-            # Set output variable
-            echo "##vso[task.setvariable variable=frontendBuilt;isOutput=true]true"
-          else
-            echo "##vso[task.logissue type=error]Dockerfile not found at: $dockerfilePath"
-            exit 1
-          fi
-        else
-          echo "##vso[task.logissue type=error]Frontend directory not found at: $frontendPath"
-          exit 1
-        fi
+        # Create .env file
+        touch .env
+        echo 'REACT_APP_BACKEND_URL="$(REACT_APP_BACKEND_URL)"' > .env
+        
+        # Show file contents
+        echo "=== .env file contents ==="
+        cat .env
+        
+        # List files to verify
+        echo "=== Files in frontend directory ==="
+        ls -la
+        
+        # Build Docker image
+        docker build -t "aymanekh24/todo-frontend:$(tag)" -t "aymanekh24/todo-frontend:latest" .
+        
+        # Verify image was built
+        echo "=== Built images ==="
+        docker images |  aymanekh24/todo-frontend
+        
+        # Set output variable
+        echo "##vso[task.setvariable variable=frontendBuilt;isOutput=true]true"
+        
+        # Go back to root
+        cd ..
       name: buildFrontendStep
-      displayName: 'Build Frontend Docker Image'
-    
+      displayName: 'Build Frontend Docker Image'  
+      
 
     - task: Docker@1
       inputs:
