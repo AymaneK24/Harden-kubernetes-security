@@ -70,14 +70,19 @@ stages:
   - DetectChanges_Code
   condition: succeeded()
   jobs:
-  - job: BuildBackend
+  - job: Build_and_Push_Backend
     displayName: Build Backend
     condition: eq(stageDependencies.DetectChanges_Code.Detect.outputs['detectChanges.buildBackend'], 'true')
     pool:
       vmImage: 'ubuntu-latest'
     steps:
     - checkout: self
-    
+
+    - task: Docker@1
+      inputs:
+        containerregistrytype: 'Container Registry'
+        dockerRegistryEndpoint: 'DockerHub-Connection'
+        command: 'login'
     - task: Docker@1
       inputs:
         containerregistrytype: 'Container Registry'
@@ -96,7 +101,7 @@ stages:
         
 
   
-  - job: BuildFrontend
+  - job: Build_and_Push_Frontend
     displayName: Build Frontend
     condition: eq(stageDependencies.DetectChanges_Code.Detect.outputs['detectChanges.buildFrontend'], 'true')
     pool:
@@ -104,15 +109,11 @@ stages:
     steps:
     - checkout: self
 
-    - task: Docker@2
+    - task: Docker@1
       inputs:
-        containerRegistry: 'DockerHub-Connection'
-        repository: 'aymanekh24/todo-frontend'
-        command: 'build'
-        Dockerfile: './frontend/Dockerfile'
-        buildContext: './frontend'
-        tags: '$(tag)'
-        arguments: '--build-arg REACT_APP_BACKEND_URL=$(REACT_APP_BACKEND_URL)'
+        containerregistrytype: 'Container Registry'
+        dockerRegistryEndpoint: 'DockerHub-Connection'
+        command: 'login'
     
     - task: Docker@1
       inputs:
@@ -124,7 +125,7 @@ stages:
         includeLatestTag: true
         buildContext: './frontend'
         arguments: '--build-arg REACT_APP_BACKEND_URL=$(REACT_APP_BACKEND_URL)'
-        
+
     - task: Docker@1
       inputs:
         containerregistrytype: 'Container Registry'
