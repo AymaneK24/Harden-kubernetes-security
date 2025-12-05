@@ -183,7 +183,7 @@ stages:
       vmImage: 'ubuntu-latest'
     steps:
     - checkout: none
-    
+  
     - task: DownloadSecureFile@1
       name: kubeconfig
       displayName: 'Downloading Kubeconfig securely'
@@ -223,6 +223,4 @@ stages:
         
         echo -e "\nTesting namespace access"
         kubectl get pods -n $(namespace) || echo "Cannot list pods, but connection works"
-        
-        echo "Yes, We can Access The namespace Successfully!"
       displayName: 'Test Kubernetes Connection'
