@@ -65,13 +65,13 @@ stages:
       displayName: 'Detect Changes'
 
 - stage: Build_and_push
-  displayName: Build Components
+  displayName: Build and Push
   dependsOn: 
   - DetectChanges_Code
   condition: succeeded()
   jobs:
   - job: Build_and_Push_Backend
-    displayName: Build Backend
+    displayName: Build and Push Backend
     condition: eq(stageDependencies.DetectChanges_Code.Detect.outputs['detectChanges.buildBackend'], 'true')
     pool:
       vmImage: 'ubuntu-latest'
@@ -118,7 +118,7 @@ stages:
         
   
   - job: Build_and_Push_Frontend
-    displayName: Build Frontend
+    displayName: Build and Push Frontend
     condition: eq(stageDependencies.DetectChanges_Code.Detect.outputs['detectChanges.buildFrontend'], 'true')
     pool:
       vmImage: 'ubuntu-latest'
