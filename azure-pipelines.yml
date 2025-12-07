@@ -195,8 +195,6 @@ stages:
         echo "Checking if the kubeconfig was downloaded  "
         echo "Expected path: $(kubeconfig.secureFilePath)"
         
-        export KUBECONFIG=$(kubeconfig.secureFilePath)
-
         if [ -f "$(kubeconfig.secureFilePath)" ]; then
           echo "Kubeconfig file exists"
           ls -la "$(kubeconfig.secureFilePath)"
@@ -215,7 +213,7 @@ stages:
         echo "Listing my permissions on the Namespace inside the k8s Cluster"
         
         # Export KUBECONFIG environment variable
-        # export KUBECONFIG=./team10-kubeconfig.yaml
+        export KUBECONFIG=./team10-kubeconfig.yaml
         
         # Test connection and list permissions
         kubectl auth can-i --list -n $(namespace)
