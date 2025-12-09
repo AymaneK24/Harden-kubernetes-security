@@ -232,8 +232,10 @@ stages:
 - stage: Deploy_to_K8s_DB
   displayName: Deploy to Kubernetes Database
   dependsOn: 
-    - Test_K8s_Connection
+  - DetectChanges_Code
+  - Test_K8s_Connection
   condition: succeeded()
+
   jobs:
   - job: Deploy_DB
     displayName: Deploy Database to Kubernetes
