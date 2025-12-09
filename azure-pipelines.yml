@@ -255,10 +255,6 @@ stages:
 
 
   - job: Deploy_Backend
-<<<<<<< HEAD
-    dependsOn: Deploy_Backend
-=======
->>>>>>> de28a555a1eeb07423b221889f1bb6a9a6c0de3a
     condition: eq(stageDependencies.DetectChanges_Code.Detect.outputs['detectChanges.buildBackend'], 'true')
     displayName: Deploy Backend to Kubernetes
     pool:
@@ -276,10 +272,6 @@ stages:
 
 
   - job: Deploy_Frontend
-<<<<<<< HEAD
-    dependsOn: Deploy_Frontend
-=======
->>>>>>> de28a555a1eeb07423b221889f1bb6a9a6c0de3a
     condition: eq(stageDependencies.DetectChanges_Code.Detect.outputs['detectChanges.buildFrontend'], 'true')
     displayName: Deploy Frontend to Kubernetes
     pool:
