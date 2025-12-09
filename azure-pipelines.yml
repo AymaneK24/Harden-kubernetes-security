@@ -245,12 +245,14 @@ stages:
     - checkout: self
 
     - bash: |
+        echo "ls for fun"
+        ls 
         echo "Deploying Database to Kubernetes"
-        kubectl apply -f mongo/pvc.yml -n $(namespace)
-        kubectl apply -f mongo/secret.yaml -n $(namespace)
-        kubectl apply -f mongo/configmap.yaml -n $(namespace)
-        kubectl apply -f mongo/statefulset.yaml -n $(namespace)
-        kubectl apply -f mongo/service.yaml -n $(namespace)
+        kubectl apply -f mongo/manifests/pvc.yaml -n $(namespace)
+        kubectl apply -f mongo/manifests/secret.yaml -n $(namespace)
+        kubectl apply -f mongo/manifests/configmap.yaml -n $(namespace)
+        kubectl apply -f mongo/manifests/statefulset.yaml -n $(namespace)
+        kubectl apply -f mongo/manifests/service.yaml -n $(namespace)
         kubectl wait --for=condition=ready pod -l app=mongodb -n $(namespace) --timeout=300s 
       displayName: 'Deploy Database to Kubernetes'
 
@@ -266,7 +268,7 @@ stages:
     - bash: |
         echo "Deploying Backend to Kubernetes"
         kubectl set image deployment/backend-deployment aymanekh24/todo-backend:$(tag) -n $(namespace)
-        kubectl apply -f backend/service.yaml -n $(namespace)
+        kubectl apply -f backend/manifests/service.yaml -n $(namespace)
         kubectl wait --for=condition=ready pod -l app=backend -n $(namespace) --timeout=300s
       displayName: 'Deploy Backend to Kubernetes'
 
@@ -283,7 +285,7 @@ stages:
     - bash: |
         echo "Deploying Frontend to Kubernetes"
         kubectl set image deployment/frontend-deployment aymanekh24/todo-frontend:$(tag) -n $(namespace)
-        kubectl apply -f frontend/service.yaml -n $(namespace)
+        kubectl apply -f frontend/manifests/service.yaml -n $(namespace)
         kubectl wait --for=condition=ready pod -l app=frontend -n $(namespace) --timeout=300s 
       displayName: 'Deploy Frontend to Kubernetes'
 
