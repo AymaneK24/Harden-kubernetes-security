@@ -243,10 +243,21 @@ stages:
       vmImage: 'ubuntu-latest'
     steps:
     - checkout: self
-
+    
+    - task: DownloadSecureFile@1
+      name: kubeconfig
+      displayName: 'Download Kubeconfig'
+      inputs:
+        secureFile: 'team10-kubeconfig.yaml'
+        retryCount: '2'
+    
     - bash: |
-        echo "ls for fun"
-        ls 
+        echo "Setting up Kubernetes connection..."
+        # Copy kubeconfig to current directory
+        cp "$(kubeconfig.secureFilePath)" ./team10-kubeconfig.yaml
+        # Set KUBECONFIG environment variable
+        export KUBECONFIG=./team10-kubeconfig.yaml
+        
         echo "Deploying Database to Kubernetes"
         kubectl apply -f mongo/manifests/pvc.yaml -n $(namespace)
         kubectl apply -f mongo/manifests/secret.yaml -n $(namespace)
@@ -256,8 +267,6 @@ stages:
         kubectl wait --for=condition=ready pod -l app=mongodb -n $(namespace) --timeout=300s 
       displayName: 'Deploy Database to Kubernetes'
 
-
-
   - job: Deploy_Backend
     condition: eq(stageDependencies.DetectChanges_Code.Detect.outputs['detectChanges.buildBackend'], 'true')
     displayName: Deploy Backend to Kubernetes
@@ -265,15 +274,25 @@ stages:
       vmImage: 'ubuntu-latest'
     steps:
     - checkout: self
+    
+    - task: DownloadSecureFile@1
+      name: kubeconfig
+      displayName: 'Download Kubeconfig'
+      inputs:
+        secureFile: 'team10-kubeconfig.yaml'
+        retryCount: '2'
+    
     - bash: |
+        echo "Setting up Kubernetes connection..."
+        # Copy kubeconfig to current directory
+        cp "$(kubeconfig.secureFilePath)" ./team10-kubeconfig.yaml
+        # Set KUBECONFIG environment variable
+        export KUBECONFIG=./team10-kubeconfig.yaml
+        
         echo "Deploying Backend to Kubernetes"
-        kubectl set image deployment/backend-deployment aymanekh24/todo-backend:$(tag) -n $(namespace)
-        kubectl apply -f backend/manifests/service.yaml -n $(namespace)
-        kubectl wait --for=condition=ready pod -l app=backend -n $(namespace) --timeout=300s
+        kubectl set image deployment/backend-deployment backend=aymanekh24/todo-backend:$(tag) -n $(namespace)
+        kubectl rollout status deployment/backend-deployment -n $(namespace) --timeout=300s
       displayName: 'Deploy Backend to Kubernetes'
-
-
-
 
   - job: Deploy_Frontend
     condition: eq(stageDependencies.DetectChanges_Code.Detect.outputs['detectChanges.buildFrontend'], 'true')
@@ -282,10 +301,22 @@ stages:
       vmImage: 'ubuntu-latest'
     steps:
     - checkout: self
+    
+    - task: DownloadSecureFile@1
+      name: kubeconfig
+      displayName: 'Download Kubeconfig'
+      inputs:
+        secureFile: 'team10-kubeconfig.yaml'
+        retryCount: '2'
+    
     - bash: |
+        echo "Setting up Kubernetes connection..."
+        # Copy kubeconfig to current directory
+        cp "$(kubeconfig.secureFilePath)" ./team10-kubeconfig.yaml
+        # Set KUBECONFIG environment variable
+        export KUBECONFIG=./team10-kubeconfig.yaml
+        
         echo "Deploying Frontend to Kubernetes"
-        kubectl set image deployment/frontend-deployment aymanekh24/todo-frontend:$(tag) -n $(namespace)
-        kubectl apply -f frontend/manifests/service.yaml -n $(namespace)
-        kubectl wait --for=condition=ready pod -l app=frontend -n $(namespace) --timeout=300s 
+        kubectl set image deployment/frontend-deployment frontend=aymanekh24/todo-frontend:$(tag) -n $(namespace)
+        kubectl rollout status deployment/frontend-deployment -n $(namespace) --timeout=300s
       displayName: 'Deploy Frontend to Kubernetes'
-
