@@ -5,7 +5,14 @@ metadata:
   labels:
     app: frontend
 spec:
-  replicas: 1
+  replicas: 3
+  
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+
   selector:
     matchLabels:
       app: frontend
@@ -22,7 +29,7 @@ spec:
       containers:
       - name: frontend
         image: aymanekh24/todo-frontend:v3
-        imagePullPolicy: Always 
+        imagePullPolicy: IfNotPresent 
         ports:
         - containerPort: 8080
 

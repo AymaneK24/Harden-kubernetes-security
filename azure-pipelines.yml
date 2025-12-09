@@ -13,7 +13,7 @@ resources:
 
 variables:
 - name: tag
-  value: 'latest'
+  value: $(Build.BuildId)
 - name: namespace
   value: 'team10-deployment'
 - group: FRONTEND_VAR_GROUPE
@@ -64,6 +64,7 @@ stages:
       name: detectChanges
       displayName: 'Detect Changes'
 
+
 - stage: Build_and_push
   displayName: Build and Push
   dependsOn: 
@@ -97,11 +98,11 @@ stages:
         ls -la
         
         # Build Docker image
-        docker build -t "aymanekh24/todo-backend:$(tag)" -t "aymanekh24/todo-backend:latest" .
+        docker build -t "aymanekh24/todo-backend:$(tag)" -t "aymanekh24/todo-backend:$(tag)" .
         
         # Verify image was built
         echo "=== Built images ==="
-        docker images aymanekh24/todo-backend:latest
+        docker images aymanekh24/todo-backend:$(tag)
         
       
         # Go back to root
@@ -151,11 +152,11 @@ stages:
         ls -la
         
         # Build Docker image
-        docker build -t "aymanekh24/todo-frontend:$(tag)" -t "aymanekh24/todo-frontend:latest" .
+        docker build -t "aymanekh24/todo-frontend:$(tag)" -t "aymanekh24/todo-frontend:$(tag)" .
         
         # Verify image was built
         echo "=== Built images ==="
-        docker images  aymanekh24/todo-frontend:latest
+        docker images  aymanekh24/todo-frontend:$(tag)
         #back to root
         cd ..
       name: buildFrontendStep
@@ -167,6 +168,8 @@ stages:
         dockerRegistryEndpoint: 'DockerHub-Connection'
         command: 'Push an image'
         imageName: 'aymanekh24/todo-frontend:$(tag)'
+
+
 
 
 
@@ -224,3 +227,63 @@ stages:
         echo -e "\nTesting namespace access"
         kubectl get pods -n $(namespace) || echo "Cannot list pods, but connection works"
       displayName: 'Test Kubernetes Connection'
+
+
+- stage: Deploy_to_K8s_DB
+  displayName: Deploy to Kubernetes Database
+  dependsOn: 
+    - Test_K8s_Connection
+  condition: succeeded()
+  jobs:
+  - job: Deploy_DB
+    displayName: Deploy Database to Kubernetes
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps:
+    - checkout: self
+
+    - bash: |
+        echo "Deploying Database to Kubernetes"
+        kubectl apply -f mongo/pvc.yml -n $(namespace)
+        kubectl apply -f mongo/secret.yaml -n $(namespace)
+        kubectl apply -f mongo/configmap.yaml -n $(namespace)
+        kubectl apply -f mongo/statefulset.yaml -n $(namespace)
+        kubectl apply -f mongo/service.yaml -n $(namespace)
+        kubectl wait --for=condition=ready pod -l app=mongodb -n $(namespace) --timeout=300s 
+      displayName: 'Deploy Database to Kubernetes'
+
+
+
+  - job: Deploy_Backend
+    dependsOn: Deploy_Backend
+    condition: eq(stageDependencies.DetectChanges_Code.Detect.outputs['detectChanges.buildBackend'], 'true')
+    displayName: Deploy Backend to Kubernetes
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps:
+    - checkout: self
+    - bash: |
+        echo "Deploying Backend to Kubernetes"
+        kubectl set image deployment/backend-deployment aymanekh24/todo-backend:$(tag) -n $(namespace)
+        kubectl apply -f backend/service.yaml -n $(namespace)
+        kubectl wait --for=condition=ready pod -l app=backend -n $(namespace) --timeout=300s
+      displayName: 'Deploy Backend to Kubernetes'
+
+
+
+
+  - job: Deploy_Frontend
+    dependsOn: Deploy_Frontend
+    condition: eq(stageDependencies.DetectChanges_Code.Detect.outputs['detectChanges.buildFrontend'], 'true')
+    displayName: Deploy Frontend to Kubernetes
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps:
+    - checkout: self
+    - bash: |
+        echo "Deploying Frontend to Kubernetes"
+        kubectl set image deployment/frontend-deployment aymanekh24/todo-frontend:$(tag) -n $(namespace)
+        kubectl apply -f frontend/service.yaml -n $(namespace)
+        kubectl wait --for=condition=ready pod -l app=frontend -n $(namespace) --timeout=300s 
+      displayName: 'Deploy Frontend to Kubernetes'
+
