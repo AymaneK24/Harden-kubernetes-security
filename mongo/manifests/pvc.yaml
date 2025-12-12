@@ -7,7 +7,7 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
+  storageClassName: manual  # Add this line
   resources:
     requests:
-      storage: 1Gi # Requests 1 GB of storage for the database
-
+      storage: 1Gi

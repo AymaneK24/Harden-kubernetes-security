@@ -1,0 +1,29 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: team10-gateway
+  namespace: team10-deployment
+spec:
+  gatewayClassName: nginx
+  addresses:
+    - type: IPAddress
+      value: 109.199.112.14   # <-- MetalLB external IP
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Same
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: "aymanekenbouch.online"
+      allowedRoutes:
+        namespaces:
+          from: Same
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: team10-tls-cert
+            kind: Secret

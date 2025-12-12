@@ -9,6 +9,10 @@ spec:
     privateKeySecretRef:
       name: letsencrypt-prod
     solvers:
-    - http01:
-        ingress:
-          class: contour
+      - http01:
+          gatewayHTTPRoute:
+            parentRefs:
+              - name: team10-gateway  # Your gateway name
+                namespace: team10-deployment
+                kind: Gateway
+                group: gateway.networking.k8s.io

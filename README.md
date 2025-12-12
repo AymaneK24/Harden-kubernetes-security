@@ -7,36 +7,38 @@ in local how by this : older version of the commit that uses NodePort insetad of
 ## Deploy MongoDB Database
 
 ```bash
-kubectl apply -f mongo/manifests/pvc.yaml 
+kubectl apply -f mongo/manifests/pv.yaml  --namespace=team10-deployment #not with this level of permession
 
-kubectl apply -f mongo/manifests/secret.yaml 
+kubectl apply -f mongo/manifests/pvc.yaml --namespace=team10-deployment
 
-kubectl apply -f mongo/manifests/configmap.yaml 
+kubectl apply -f mongo/manifests/secret.yaml  --namespace=team10-deployment
 
-kubectl apply -f mongo/manifests/statefulset.yaml
+kubectl apply -f mongo/manifests/configmap.yaml --namespace=team10-deployment
 
-kubectl apply -f mongo/manifests/service.yaml
+kubectl apply -f mongo/manifests/statefulset.yaml --namespace=team10-deployment
+
+kubectl apply -f mongo/manifests/service.yaml  --namespace=team10-deployment
 
 ```
 
 ## Deploy Backend
 
 ```bash
-kubectl apply -f backend/manifests/deployment.yaml 
+kubectl apply -f backend/manifests/deployment.yaml --namespace=team10-deployment
 
-kubectl apply -f backend/manifests/service.yaml 
+kubectl apply -f backend/manifests/service.yaml  --namespace=team10-deployment
 
 ## Deploy frontend
 ``` bash
-kubectl apply -f frontend/manifests/deployment.yaml
+kubectl apply -f frontend/manifests/deployment.yaml --namespace=team10-deployment
 
-kubectl apply -f frontend/manifests/service.yaml
+kubectl apply -f frontend/manifests/service.yaml --namespace=team10-deployment
 ```
 
 #### Notes:
 
 .env vars for frontend are injected in the build time :
- -> npm start is a bad practice in dockerfile and means we can inject env vars in runtime which is baad!
+ -> npm start is a bad practice in dockerfile and means we can inject env vars in runtime which is baad !
 
 .env vars for backend are injected in runtime
 
@@ -249,7 +251,7 @@ kubectl patch service ingress-nginx-controller -n app -p '{
 kubectl get pods -n app -l app.kubernetes.io/name=ingress-nginx --watch
 
 
-# Verify ingress controller service
+# Verify ingress controller services
 kubectl get svc ingress-nginx-controller -n app
 
 
@@ -259,7 +261,7 @@ kubectl get svc ingress-nginx-controller -n app
 
 ```bash
 # Install cert-manager CRDs
-kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.19.1/cert-manager.crds.yaml
+kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.19.1/cert-manager.crds.yaml -n team10-deployment
 
 # Add Jetstack Helm repository
 helm repo add jetstack https://charts.jetstack.io
@@ -638,7 +640,7 @@ kubectl wait --for=condition=ready pod -l app.kubernetes.io/instance=cert-manage
 
 ```bash
 kubectl apply -f GatewayAPI/gatewayclass.yaml
-kubectl apply -f GatewayAPI/gatewayresource.yaml -n app
+kubectl apply -f GatewayAPI/gateway.yaml -n app
 GATEWAY_IP=$(kubectl get gateway -n app -o jsonpath='{.items[0].status.addresses[0].value}')
 echo "Update DNS A record to: $GATEWAY_IP"
 ```
