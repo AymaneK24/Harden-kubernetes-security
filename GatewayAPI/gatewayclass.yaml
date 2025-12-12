@@ -4,3 +4,4 @@ metadata:
   name: contour
 spec:
   controllerName: projectcontour.io/gateway-controller
+# not for automated deployment
