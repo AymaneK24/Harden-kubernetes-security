@@ -229,7 +229,7 @@ stages:
       displayName: 'Test Kubernetes Connection'
 
 
-- stage: Deploy_to_K8s_DB
+- stage: Deploy_to_K8s
   displayName: Deploy to Kubernetes Database
   dependsOn: 
   - DetectChanges_Code
