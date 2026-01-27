@@ -64,6 +64,18 @@ stages:
       name: detectChanges
       displayName: 'Detect Changes'
 
+- stage: InstallTools
+  displayName: Install Tools
+  dependsOn: DetectChanges_Code
+  jobs:
+  - job: Install
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps:
+    - script: |
+        curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+      displayName: 'Install Trivy'
+    
 
 - stage: Build_and_push
   displayName: Build and Push
@@ -103,6 +115,7 @@ stages:
         # Verify image was built
         echo "=== Built images ==="
         docker images aymanekh24/todo-backend:$(tag)
+        trivy image — exit-code 1 — severity CRITICAL,HIGH — format table aymanekh24/todo-backend:$(tag)
         
       
         # Go back to root
@@ -157,6 +170,7 @@ stages:
         # Verify image was built
         echo "=== Built images ==="
         docker images  aymanekh24/todo-frontend:$(tag)
+        trivy image — exit-code 1 — severity CRITICAL,HIGH — format table aymanekh24/todo-frontend:$(tag)
         #back to root
         cd ..
       name: buildFrontendStep
