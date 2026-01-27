@@ -115,13 +115,45 @@ stages:
         # Verify image was built
         echo "=== Built images ==="
         docker images aymanekh24/todo-backend:$(tag)
-        trivy image — exit-code 1 — severity CRITICAL,HIGH — format table aymanekh24/todo-backend:$(tag)
         
-      
+  
         # Go back to root
         cd ..
       name: buildBackendStep
       displayName: 'Build Backend Docker Image'  
+
+    - script: |
+        # Define image name if not already defined
+        imageName="aymanekh24/todo-backend:$(tag)"
+      
+        # Run Trivy scan and fail on CRITICAL/HIGH vulnerabilities
+        trivy image --exit-code 1 --severity CRITICAL,HIGH --format table $imageName
+      displayName: 'Build and Scan Docker Image'
+
+    - script: |
+        imageName="aymanekh24/todo-backend:$(tag)"
+        
+        # Generate JUnit report (won't fail the pipeline yet)
+        trivy image --severity HIGH,CRITICAL --format template --template "@contrib/junit.tpl" -o $(Build.ArtifactStagingDirectory)/trivy-report.xml $imageName
+      displayName: 'Run Trivy Scan and Generate Report'
+
+    - task: PublishTestResults@2
+      inputs:
+        testResultsFormat: 'JUnit'
+        testResultsFiles: '$(Build.ArtifactStagingDirectory)/trivy-report.xml'
+        mergeTestResults: true
+        failTaskOnFailedTests: false
+        testRunTitle: 'Trivy Vulnerability Scan'
+      
+    - script: |
+        # Now fail if needed after publishing results
+        imageName="aymanekh24/todo-backend:$(tag)"
+        trivy image --exit-code 1 --severity CRITICAL,HIGH --no-progress $imageName
+      displayName: 'Fail on Critical Vulnerabilities'
+      condition: always()  # Run even if previous steps fail
+
+
+
 
     - task: Docker@1
       inputs:
@@ -170,7 +202,7 @@ stages:
         # Verify image was built
         echo "=== Built images ==="
         docker images  aymanekh24/todo-frontend:$(tag)
-        trivy image — exit-code 1 — severity CRITICAL,HIGH — format table aymanekh24/todo-frontend:$(tag)
+       
         #back to root
         cd ..
       name: buildFrontendStep
