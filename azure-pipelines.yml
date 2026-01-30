@@ -1,4 +1,5 @@
 trigger:
+
   branches:
     include:
     - main
@@ -64,6 +65,17 @@ stages:
       name: detectChanges
       displayName: 'Detect Changes'
 
+    - task: SonarQubePrepare@8
+      inputs:
+        SonarQube: 'Sonar_QubeToken'
+        scannerMode: 'dotnet'
+        projectKey: 'AymaneK24_Harden-kubernetes-security'
+
+
+    - task: SonarQubePublish@8
+      inputs:
+        pollingTimeoutSec: '400'
+      
 
 
 - stage: Build_and_push
