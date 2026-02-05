@@ -11,4 +11,12 @@ ReactDOM.render(
     </React.StrictMode>,
     document.getElementById("root")
 );
+ReactDOM.render(
+    <React.StrictMode>
+        <div className="app-wrapper">
+            <App />
+        </div>
+    </React.StrictMode>,
+    document.getElementById("root")
+);
 
