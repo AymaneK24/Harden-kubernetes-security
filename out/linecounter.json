@@ -1,0 +1,545 @@
+{
+    "extension": "linecounter",
+    "version": "0.2.7",
+    "workspace": "c:\\Users\\mj\\Desktop\\Hardem_Security\\Harden-kubernetes-security",
+    "linecount": [
+        {
+            "version": "0.2.7",
+            "counttime": "2026-02-09 14:37:09",
+            "filesum": 75,
+            "codesum": 2990,
+            "commentsum": 406,
+            "blanksum": 313,
+            "statistics": {
+                ".yaml": {
+                    "code": 858,
+                    "comment": 2,
+                    "blank": 26
+                },
+                ".conf": {
+                    "code": 25,
+                    "comment": 0,
+                    "blank": 6
+                },
+                ".example": {
+                    "code": 10,
+                    "comment": 0,
+                    "blank": 2
+                },
+                ".json": {
+                    "code": 1194,
+                    "comment": 0,
+                    "blank": 3
+                },
+                ".txt": {
+                    "code": 32,
+                    "comment": 1,
+                    "blank": 17
+                },
+                ".css": {
+                    "code": 89,
+                    "comment": 2,
+                    "blank": 20
+                },
+                ".js": {
+                    "code": 259,
+                    "comment": 10,
+                    "blank": 44
+                },
+                ".html": {
+                    "code": 20,
+                    "comment": 23,
+                    "blank": 0
+                },
+                "": {
+                    "code": 50,
+                    "comment": 1,
+                    "blank": 26
+                },
+                ".md": {
+                    "code": 155,
+                    "comment": 4,
+                    "blank": 88
+                },
+                ".tf": {
+                    "code": 77,
+                    "comment": 0,
+                    "blank": 11
+                },
+                ".yml": {
+                    "code": 63,
+                    "comment": 363,
+                    "blank": 22
+                },
+                ".rego": {
+                    "code": 158,
+                    "comment": 0,
+                    "blank": 48
+                }
+            },
+            "filelist": [
+                {
+                    "blank": 2,
+                    "code": 7,
+                    "comment": 0,
+                    "filename": ".env.example"
+                },
+                {
+                    "blank": 0,
+                    "code": 47,
+                    "comment": 0,
+                    "filename": "Audit\\0-constraint-templates.yaml"
+                },
+                {
+                    "blank": 0,
+                    "code": 27,
+                    "comment": 0,
+                    "filename": "Audit\\1-constraints.yaml"
+                },
+                {
+                    "blank": 0,
+                    "code": 36,
+                    "comment": 0,
+                    "filename": "Audit\\gatekeeper-block-privileged.yaml"
+                },
+                {
+                    "blank": 0,
+                    "code": 45,
+                    "comment": 0,
+                    "filename": "Audit\\gatekeeper-required-labels.yaml"
+                },
+                {
+                    "blank": 0,
+                    "code": 25,
+                    "comment": 0,
+                    "filename": "Audit\\kyverno-image-registry.yaml"
+                },
+                {
+                    "blank": 0,
+                    "code": 44,
+                    "comment": 0,
+                    "filename": "Audit\\kyverno-security-context.yaml"
+                },
+                {
+                    "blank": 0,
+                    "code": 36,
+                    "comment": 0,
+                    "filename": "Audit\\network-default-deny.yaml"
+                },
+                {
+                    "blank": 0,
+                    "code": 7,
+                    "comment": 361,
+                    "filename": "azure-pipelines.yml"
+                },
+                {
+                    "blank": 0,
+                    "code": 5,
+                    "comment": 0,
+                    "filename": "backend\\.dockerignore"
+                },
+                {
+                    "blank": 7,
+                    "code": 21,
+                    "comment": 0,
+                    "filename": "backend\\db.js"
+                },
+                {
+                    "blank": 11,
+                    "code": 12,
+                    "comment": 0,
+                    "filename": "backend\\Dockerfile"
+                },
+                {
+                    "blank": 12,
+                    "code": 34,
+                    "comment": 8,
+                    "filename": "backend\\index.js"
+                },
+                {
+                    "blank": 14,
+                    "code": 82,
+                    "comment": 0,
+                    "filename": "backend\\manifests\\deployment.yaml"
+                },
+                {
+                    "blank": 0,
+                    "code": 13,
+                    "comment": 0,
+                    "filename": "backend\\manifests\\service.yaml"
+                },
+                {
+                    "blank": 2,
+                    "code": 13,
+                    "comment": 0,
+                    "filename": "backend\\models\\task.js"
+                },
+                {
+                    "blank": 0,
+                    "code": 1091,
+                    "comment": 0,
+                    "filename": "backend\\package-lock.json"
+                },
+                {
+                    "blank": 0,
+                    "code": 22,
+                    "comment": 0,
+                    "filename": "backend\\package.json"
+                },
+                {
+                    "blank": 5,
+                    "code": 39,
+                    "comment": 0,
+                    "filename": "backend\\routes\\tasks.js"
+                },
+                {
+                    "blank": 22,
+                    "code": 56,
+                    "comment": 2,
+                    "filename": "docker-compose.yml"
+                },
+                {
+                    "blank": 48,
+                    "code": 158,
+                    "comment": 0,
+                    "filename": "Docker-security\\docker-security.rego"
+                },
+                {
+                    "filename": "Docker-security\\image.png",
+                    "isbinaryfile": true,
+                    "blank": 0,
+                    "code": 0,
+                    "comment": 0
+                },
+                {
+                    "blank": 6,
+                    "code": 13,
+                    "comment": 0,
+                    "filename": "Docker-security\\README.md"
+                },
+                {
+                    "filename": "Documentation\\Images\\Config-Windows-Agent.png",
+                    "isbinaryfile": true,
+                    "blank": 0,
+                    "code": 0,
+                    "comment": 0
+                },
+                {
+                    "filename": "Documentation\\Images\\Instaling-Self-Hosted-Agent.png",
+                    "isbinaryfile": true,
+                    "blank": 0,
+                    "code": 0,
+                    "comment": 0
+                },
+                {
+                    "blank": 0,
+                    "code": 4,
+                    "comment": 0,
+                    "filename": "frontend\\.dockerignore"
+                },
+                {
+                    "blank": 0,
+                    "code": 3,
+                    "comment": 0,
+                    "filename": "frontend\\.env.example"
+                },
+                {
+                    "blank": 14,
+                    "code": 14,
+                    "comment": 1,
+                    "filename": "frontend\\Dockerfile"
+                },
+                {
+                    "blank": 7,
+                    "code": 58,
+                    "comment": 0,
+                    "filename": "frontend\\manifests\\deployment.yaml"
+                },
+                {
+                    "blank": 0,
+                    "code": 13,
+                    "comment": 0,
+                    "filename": "frontend\\manifests\\service.yaml"
+                },
+                {
+                    "blank": 6,
+                    "code": 25,
+                    "comment": 0,
+                    "filename": "frontend\\nginx.conf"
+                },
+                {
+                    "blank": 3,
+                    "code": 56,
+                    "comment": 0,
+                    "filename": "frontend\\package.json"
+                },
+                {
+                    "filename": "frontend\\public\\favicon.ico",
+                    "isbinaryfile": true,
+                    "blank": 0,
+                    "code": 0,
+                    "comment": 0
+                },
+                {
+                    "blank": 0,
+                    "code": 20,
+                    "comment": 23,
+                    "filename": "frontend\\public\\index.html"
+                },
+                {
+                    "filename": "frontend\\public\\logo192.png",
+                    "isbinaryfile": true,
+                    "blank": 0,
+                    "code": 0,
+                    "comment": 0
+                },
+                {
+                    "filename": "frontend\\public\\logo512.png",
+                    "isbinaryfile": true,
+                    "blank": 0,
+                    "code": 0,
+                    "comment": 0
+                },
+                {
+                    "blank": 0,
+                    "code": 25,
+                    "comment": 0,
+                    "filename": "frontend\\public\\manifest.json"
+                },
+                {
+                    "blank": 0,
+                    "code": 3,
+                    "comment": 1,
+                    "filename": "frontend\\public\\robots.txt"
+                },
+                {
+                    "blank": 13,
+                    "code": 57,
+                    "comment": 0,
+                    "filename": "frontend\\src\\App.css"
+                },
+                {
+                    "blank": 6,
+                    "code": 53,
+                    "comment": 1,
+                    "filename": "frontend\\src\\App.js"
+                },
+                {
+                    "blank": 7,
+                    "code": 32,
+                    "comment": 2,
+                    "filename": "frontend\\src\\index.css"
+                },
+                {
+                    "blank": 2,
+                    "code": 21,
+                    "comment": 0,
+                    "filename": "frontend\\src\\index.js"
+                },
+                {
+                    "blank": 3,
+                    "code": 15,
+                    "comment": 1,
+                    "filename": "frontend\\src\\services\\taskServices.js"
+                },
+                {
+                    "blank": 7,
+                    "code": 63,
+                    "comment": 0,
+                    "filename": "frontend\\src\\Tasks.js"
+                },
+                {
+                    "blank": 0,
+                    "code": 19,
+                    "comment": 0,
+                    "filename": "GatewayAPI\\certificate.yaml"
+                },
+                {
+                    "blank": 0,
+                    "code": 18,
+                    "comment": 1,
+                    "filename": "GatewayAPI\\clusterissuer.yaml"
+                },
+                {
+                    "blank": 0,
+                    "code": 29,
+                    "comment": 0,
+                    "filename": "GatewayAPI\\gateway.yaml"
+                },
+                {
+                    "blank": 0,
+                    "code": 7,
+                    "comment": 0,
+                    "filename": "GatewayAPI\\gatewayclass.yaml"
+                },
+                {
+                    "blank": 0,
+                    "code": 27,
+                    "comment": 0,
+                    "filename": "GatewayAPI\\httproute.yaml"
+                },
+                {
+                    "filename": "Images\\image.png",
+                    "isbinaryfile": true,
+                    "blank": 0,
+                    "code": 0,
+                    "comment": 0
+                },
+                {
+                    "filename": "Images\\image2.png",
+                    "isbinaryfile": true,
+                    "blank": 0,
+                    "code": 0,
+                    "comment": 0
+                },
+                {
+                    "filename": "Images\\image3.png",
+                    "isbinaryfile": true,
+                    "blank": 0,
+                    "code": 0,
+                    "comment": 0
+                },
+                {
+                    "filename": "Images\\Screenshot 2025-11-23 202113.png",
+                    "isbinaryfile": true,
+                    "blank": 0,
+                    "code": 0,
+                    "comment": 0
+                },
+                {
+                    "filename": "Images\\WhatsApp Image 2025-11-15 at 17.50.47_460a3c40.jpg",
+                    "isbinaryfile": true,
+                    "blank": 0,
+                    "code": 0,
+                    "comment": 0
+                },
+                {
+                    "blank": 3,
+                    "code": 18,
+                    "comment": 0,
+                    "filename": "Infrastructure\\main.tf"
+                },
+                {
+                    "blank": 2,
+                    "code": 10,
+                    "comment": 0,
+                    "filename": "Infrastructure\\outputs.tf"
+                },
+                {
+                    "blank": 2,
+                    "code": 24,
+                    "comment": 0,
+                    "filename": "Infrastructure\\provider.tf"
+                },
+                {
+                    "blank": 4,
+                    "code": 25,
+                    "comment": 0,
+                    "filename": "Infrastructure\\variables.tf"
+                },
+                {
+                    "blank": 10,
+                    "code": 20,
+                    "comment": 0,
+                    "filename": "Jenkins\\doc.txt"
+                },
+                {
+                    "blank": 1,
+                    "code": 15,
+                    "comment": 0,
+                    "filename": "Jenkins\\JenkinsFile"
+                },
+                {
+                    "blank": 0,
+                    "code": 6,
+                    "comment": 0,
+                    "filename": "mongo\\manifests\\configmap.yaml"
+                },
+                {
+                    "blank": 0,
+                    "code": 16,
+                    "comment": 0,
+                    "filename": "mongo\\manifests\\pv.yaml"
+                },
+                {
+                    "blank": 0,
+                    "code": 13,
+                    "comment": 0,
+                    "filename": "mongo\\manifests\\pvc.yaml"
+                },
+                {
+                    "blank": 2,
+                    "code": 8,
+                    "comment": 0,
+                    "filename": "mongo\\manifests\\secret.yaml"
+                },
+                {
+                    "blank": 0,
+                    "code": 12,
+                    "comment": 0,
+                    "filename": "mongo\\manifests\\service.yaml"
+                },
+                {
+                    "blank": 0,
+                    "code": 44,
+                    "comment": 0,
+                    "filename": "mongo\\manifests\\statefulset.yaml"
+                },
+                {
+                    "blank": 1,
+                    "code": 47,
+                    "comment": 0,
+                    "filename": "NetworkPolicy\\BackendApiNetworkPolicy.yaml"
+                },
+                {
+                    "blank": 1,
+                    "code": 43,
+                    "comment": 0,
+                    "filename": "NetworkPolicy\\DatabaseNetworkPolicy.yaml"
+                },
+                {
+                    "blank": 1,
+                    "code": 46,
+                    "comment": 0,
+                    "filename": "NetworkPolicy\\FrontendNetworkPolicy.yaml"
+                },
+                {
+                    "blank": 7,
+                    "code": 9,
+                    "comment": 0,
+                    "filename": "NetworkPolicy\\Guide.txt"
+                },
+                {
+                    "blank": 0,
+                    "code": 15,
+                    "comment": 1,
+                    "filename": "Nginx-Ingress\\cluster-issuer.yaml"
+                },
+                {
+                    "blank": 0,
+                    "code": 32,
+                    "comment": 0,
+                    "filename": "Nginx-Ingress\\ingress.yaml"
+                },
+                {
+                    "blank": 80,
+                    "code": 135,
+                    "comment": 3,
+                    "filename": "README.md"
+                },
+                {
+                    "blank": 2,
+                    "code": 7,
+                    "comment": 1,
+                    "filename": "Supply-Chaine-Of-Software\\README.md"
+                },
+                {
+                    "blank": 0,
+                    "code": 50,
+                    "comment": 0,
+                    "filename": "Test\\fixed-test-pods.yaml"
+                }
+            ]
+        }
+    ]
+}

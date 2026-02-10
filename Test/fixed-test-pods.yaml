@@ -9,8 +9,9 @@ spec:
   containers:
   - name: test
     image: nginx
-    # Missing securityContext
-    # Missing resources
+    resources:
+        limits:
+          memory: 100Mi
 ---
 apiVersion: v1
 kind: Pod

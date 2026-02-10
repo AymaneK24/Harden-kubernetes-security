@@ -1,0 +1,104 @@
+===============================================================================
+EXTENSION NAME : linecounter
+EXTENSION VERSION : 0.2.7
+-------------------------------------------------------------------------------
+count time : 2026-02-09 14:37:09
+count workspace : c:\Users\mj\Desktop\Hardem_Security\Harden-kubernetes-security
+total files : 75
+total code lines : 2990
+total comment lines : 406
+total blank lines : 313
+
+    statistics
+   |      extension|     total code|  total comment|    total blank|percent|
+   -------------------------------------------------------------------------
+   |          .yaml|            858|              2|             26|     29|
+   |          .conf|             25|              0|              6|   0.84|
+   |       .example|             10|              0|              2|   0.33|
+   |          .json|           1194|              0|              3|     40|
+   |           .txt|             32|              1|             17|    1.1|
+   |           .css|             89|              2|             20|    3.0|
+   |            .js|            259|             10|             44|    8.7|
+   |          .html|             20|             23|              0|   0.67|
+   |               |             50|              1|             26|    1.7|
+   |            .md|            155|              4|             88|    5.2|
+   |            .tf|             77|              0|             11|    2.6|
+   |           .yml|             63|            363|             22|    2.1|
+   |          .rego|            158|              0|             48|    5.3|
+   -------------------------------------------------------------------------
+.env.example, code is 7, comment is 0, blank is 2.
+Audit\0-constraint-templates.yaml, code is 47, comment is 0, blank is 0.
+Audit\1-constraints.yaml, code is 27, comment is 0, blank is 0.
+Audit\gatekeeper-block-privileged.yaml, code is 36, comment is 0, blank is 0.
+Audit\gatekeeper-required-labels.yaml, code is 45, comment is 0, blank is 0.
+Audit\kyverno-image-registry.yaml, code is 25, comment is 0, blank is 0.
+Audit\kyverno-security-context.yaml, code is 44, comment is 0, blank is 0.
+Audit\network-default-deny.yaml, code is 36, comment is 0, blank is 0.
+azure-pipelines.yml, code is 7, comment is 361, blank is 0.
+backend\.dockerignore, code is 5, comment is 0, blank is 0.
+backend\db.js, code is 21, comment is 0, blank is 7.
+backend\Dockerfile, code is 12, comment is 0, blank is 11.
+backend\index.js, code is 34, comment is 8, blank is 12.
+backend\manifests\deployment.yaml, code is 82, comment is 0, blank is 14.
+backend\manifests\service.yaml, code is 13, comment is 0, blank is 0.
+backend\models\task.js, code is 13, comment is 0, blank is 2.
+backend\package-lock.json, code is 1091, comment is 0, blank is 0.
+backend\package.json, code is 22, comment is 0, blank is 0.
+backend\routes\tasks.js, code is 39, comment is 0, blank is 5.
+docker-compose.yml, code is 56, comment is 2, blank is 22.
+Docker-security\docker-security.rego, code is 158, comment is 0, blank is 48.
+Docker-security\image.png, it is a binary file.
+Docker-security\README.md, code is 13, comment is 0, blank is 6.
+Documentation\Images\Config-Windows-Agent.png, it is a binary file.
+Documentation\Images\Instaling-Self-Hosted-Agent.png, it is a binary file.
+frontend\.dockerignore, code is 4, comment is 0, blank is 0.
+frontend\.env.example, code is 3, comment is 0, blank is 0.
+frontend\Dockerfile, code is 14, comment is 1, blank is 14.
+frontend\manifests\deployment.yaml, code is 58, comment is 0, blank is 7.
+frontend\manifests\service.yaml, code is 13, comment is 0, blank is 0.
+frontend\nginx.conf, code is 25, comment is 0, blank is 6.
+frontend\package.json, code is 56, comment is 0, blank is 3.
+frontend\public\favicon.ico, it is a binary file.
+frontend\public\index.html, code is 20, comment is 23, blank is 0.
+frontend\public\logo192.png, it is a binary file.
+frontend\public\logo512.png, it is a binary file.
+frontend\public\manifest.json, code is 25, comment is 0, blank is 0.
+frontend\public\robots.txt, code is 3, comment is 1, blank is 0.
+frontend\src\App.css, code is 57, comment is 0, blank is 13.
+frontend\src\App.js, code is 53, comment is 1, blank is 6.
+frontend\src\index.css, code is 32, comment is 2, blank is 7.
+frontend\src\index.js, code is 21, comment is 0, blank is 2.
+frontend\src\services\taskServices.js, code is 15, comment is 1, blank is 3.
+frontend\src\Tasks.js, code is 63, comment is 0, blank is 7.
+GatewayAPI\certificate.yaml, code is 19, comment is 0, blank is 0.
+GatewayAPI\clusterissuer.yaml, code is 18, comment is 1, blank is 0.
+GatewayAPI\gateway.yaml, code is 29, comment is 0, blank is 0.
+GatewayAPI\gatewayclass.yaml, code is 7, comment is 0, blank is 0.
+GatewayAPI\httproute.yaml, code is 27, comment is 0, blank is 0.
+Images\image.png, it is a binary file.
+Images\image2.png, it is a binary file.
+Images\image3.png, it is a binary file.
+Images\Screenshot 2025-11-23 202113.png, it is a binary file.
+Images\WhatsApp Image 2025-11-15 at 17.50.47_460a3c40.jpg, it is a binary file.
+Infrastructure\main.tf, code is 18, comment is 0, blank is 3.
+Infrastructure\outputs.tf, code is 10, comment is 0, blank is 2.
+Infrastructure\provider.tf, code is 24, comment is 0, blank is 2.
+Infrastructure\variables.tf, code is 25, comment is 0, blank is 4.
+Jenkins\doc.txt, code is 20, comment is 0, blank is 10.
+Jenkins\JenkinsFile, code is 15, comment is 0, blank is 1.
+mongo\manifests\configmap.yaml, code is 6, comment is 0, blank is 0.
+mongo\manifests\pv.yaml, code is 16, comment is 0, blank is 0.
+mongo\manifests\pvc.yaml, code is 13, comment is 0, blank is 0.
+mongo\manifests\secret.yaml, code is 8, comment is 0, blank is 2.
+mongo\manifests\service.yaml, code is 12, comment is 0, blank is 0.
+mongo\manifests\statefulset.yaml, code is 44, comment is 0, blank is 0.
+NetworkPolicy\BackendApiNetworkPolicy.yaml, code is 47, comment is 0, blank is 1.
+NetworkPolicy\DatabaseNetworkPolicy.yaml, code is 43, comment is 0, blank is 1.
+NetworkPolicy\FrontendNetworkPolicy.yaml, code is 46, comment is 0, blank is 1.
+NetworkPolicy\Guide.txt, code is 9, comment is 0, blank is 7.
+Nginx-Ingress\cluster-issuer.yaml, code is 15, comment is 1, blank is 0.
+Nginx-Ingress\ingress.yaml, code is 32, comment is 0, blank is 0.
+README.md, code is 135, comment is 3, blank is 80.
+Supply-Chaine-Of-Software\README.md, code is 7, comment is 1, blank is 2.
+Test\fixed-test-pods.yaml, code is 50, comment is 0, blank is 0.
+===============================================================================
